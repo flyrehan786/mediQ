@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, forwardRef, OnInit } from '@angular/core';
+import { Component, Input, Output, EventEmitter, forwardRef, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
@@ -21,6 +21,8 @@ export class SearchableDropdownComponent implements OnInit, ControlValueAccessor
   @Input() notFoundText: string = 'No items found';
   
   @Output() itemSelected = new EventEmitter<any>();
+  
+  @ViewChild('searchInput') searchInput!: ElementRef;
   
   filteredItems: any[] = [];
   searchText: string = '';
@@ -117,6 +119,12 @@ export class SearchableDropdownComponent implements OnInit, ControlValueAccessor
     this.isOpen = !this.isOpen;
     if (this.isOpen) {
       this.filteredItems = [...this.items];
+      // Focus the search input after the dropdown is shown
+      setTimeout(() => {
+        if (this.searchInput && this.searchInput.nativeElement) {
+          this.searchInput.nativeElement.focus();
+        }
+      });
     }
   }
   
