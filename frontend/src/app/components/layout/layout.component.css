@@ -13,6 +13,10 @@
   border-radius: 0.25rem;
 }
 
+:host-context([data-bs-theme="dark"]) .navbar-nav .nav-link.active {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
 /* Navbar brand styling */
 .navbar-brand {
   font-size: 1.5rem;
@@ -24,9 +28,34 @@
   min-width: 250px;
 }
 
+.user-dropdown {
+  min-width: 260px;
+}
+
 .dropdown-header {
   font-weight: 600;
   color: #495057;
+}
+
+/* User avatar */
+.user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: #8B0000;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.user-avatar-lg {
+  width: 40px;
+  height: 40px;
+  font-size: 1rem;
 }
 
 /* Responsive adjustments */

@@ -9,7 +9,8 @@ exports.getAllOrders = async (req, res) => {
 
     let baseQuery = `FROM patient_test_orders o
                      LEFT JOIN patients p ON o.patient_id = p.id
-                     LEFT JOIN doctors d ON o.doctor_id = d.id`;
+                     LEFT JOIN doctors d ON o.doctor_id = d.id
+                     LEFT JOIN labs l ON o.lab_id = l.id`;
     let whereClause = ' WHERE 1=1';
     let params = [];
 
@@ -43,7 +44,7 @@ exports.getAllOrders = async (req, res) => {
     const [countResult] = await db.query(`SELECT COUNT(*) as total ${baseQuery} ${whereClause}`, params);
     const total = countResult[0].total;
 
-    const dataQuery = `SELECT o.*, p.name as patient_name, p.patient_code, d.name as doctor_name ${baseQuery} ${whereClause} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`;
+    const dataQuery = `SELECT o.*, p.name as patient_name, p.patient_code, d.name as doctor_name, l.name as lab_name ${baseQuery} ${whereClause} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`;
     params.push(parseInt(limit), parseInt(offset));
 
     const [orders] = await db.query(dataQuery, params);

@@ -89,14 +89,19 @@ export class ReportsComponent implements OnInit {
       return;
     }
 
-    const headers = ['Order Number', 'Patient Name', 'Patient Code', 'Doctor', 'Date', 'Total Amount', 'Payment Status'];
+    const headers = ['Order Number', 'Patient Code', 'Patient Name', 'Doctor', 'Priority', 'Date', 'Total Amount', 'Discount', 'Net Amount', 'Paid Amount', 'Balance', 'Payment Status'];
     const csvData = this.completedOrders.map(order => [
       order.order_number,
-      order.patient_name,
       order.patient_code,
+      order.patient_name,
       order.doctor_name || 'N/A',
+      order.priority || 'normal',
       new Date(order.created_at).toLocaleDateString(),
+      order.total_amount,
+      order.discount,
       order.total_amount - order.discount,
+      order.paid_amount,
+      order.total_amount - order.discount - order.paid_amount,
       order.payment_status
     ]);
 

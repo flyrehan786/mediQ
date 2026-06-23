@@ -23,6 +23,7 @@ import { UsersComponent } from './components/users/users.component';
 import { RegisterLabComponent } from './components/register-lab/register-lab.component';
 import { TestCategoriesComponent } from './components/test-categories/test-categories.component';
 import { SuperAdminComponent } from './components/super-admin/super-admin.component';
+import { WebsiteComponent } from './components/website/website.component';
 import { SharedModule } from './shared/shared.module';
 
 @NgModule({
@@ -41,7 +42,8 @@ import { SharedModule } from './shared/shared.module';
     UsersComponent,
     RegisterLabComponent,
     TestCategoriesComponent,
-    SuperAdminComponent
+    SuperAdminComponent,
+    WebsiteComponent
   ],
   imports: [
     BrowserModule,

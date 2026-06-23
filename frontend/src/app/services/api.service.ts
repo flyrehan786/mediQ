@@ -277,4 +277,83 @@ export class ApiService {
   deleteAdminUser(id: number): Observable<any> {
     return this.http.delete(`${environment.apiUrl}/admin/users/${id}`);
   }
+
+  // Contact messages
+  submitContact(data: any): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/contact`, data);
+  }
+
+  getAdminMessages(): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/messages`);
+  }
+
+  markMessageRead(id: number, isRead: boolean): Observable<any> {
+    return this.http.patch(`${environment.apiUrl}/admin/messages/${id}/read`, { is_read: isRead });
+  }
+
+  deleteMessage(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/admin/messages/${id}`);
+  }
+
+  // ----- Cross-lab data management (super admin) -----
+  private toParams(params?: any): HttpParams {
+    let httpParams = new HttpParams();
+    if (params) {
+      Object.keys(params).forEach(key => {
+        if (params[key] !== undefined && params[key] !== null && params[key] !== '') {
+          httpParams = httpParams.set(key, params[key]);
+        }
+      });
+    }
+    return httpParams;
+  }
+
+  getAdminPatients(params?: any): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/patients`, { params: this.toParams(params) });
+  }
+  getAdminPatient(id: number): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/patients/${id}`);
+  }
+  updateAdminPatient(id: number, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/admin/patients/${id}`, data);
+  }
+  deleteAdminPatient(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/admin/patients/${id}`);
+  }
+
+  getAdminDoctors(params?: any): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/doctors`, { params: this.toParams(params) });
+  }
+  getAdminDoctor(id: number): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/doctors/${id}`);
+  }
+  updateAdminDoctor(id: number, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/admin/doctors/${id}`, data);
+  }
+  deleteAdminDoctor(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/admin/doctors/${id}`);
+  }
+
+  getAdminTests(params?: any): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/tests`, { params: this.toParams(params) });
+  }
+  getAdminTest(id: number): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/tests/${id}`);
+  }
+  updateAdminTest(id: number, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/admin/tests/${id}`, data);
+  }
+  deleteAdminTest(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/admin/tests/${id}`);
+  }
+
+  getAdminOrders(params?: any): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/orders`, { params: this.toParams(params) });
+  }
+  getAdminOrder(id: number): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/orders/${id}`);
+  }
+  updateAdminOrderStatus(id: number, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/admin/orders/${id}/status`, data);
+  }
 }

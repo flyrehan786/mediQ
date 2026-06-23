@@ -60,9 +60,11 @@ exports.getDashboardStats = async (req, res) => {
     );
 
     // Recent orders
-    let recentOrdersQuery = `SELECT o.id, o.order_number, o.status, o.created_at, p.name as patient_name, p.patient_code
+    let recentOrdersQuery = `SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount, o.discount, o.created_at,
+                           p.name as patient_name, p.patient_code, d.name as doctor_name
                            FROM patient_test_orders o
                            JOIN patients p ON o.patient_id = p.id
+                           LEFT JOIN doctors d ON o.doctor_id = d.id
                            WHERE 1=1 ${andWhereClause.replace('AND', 'AND o.')}`;
     const recentOrdersParams = params.slice();
 

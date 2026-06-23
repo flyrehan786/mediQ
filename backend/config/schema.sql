@@ -163,6 +163,16 @@ CREATE TABLE IF NOT EXISTS reports (
   FOREIGN KEY (generated_by) REFERENCES users(id)
 );
 
+-- Contact Messages (public website "Contact us" form)
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(200) NOT NULL,
+  email VARCHAR(200) NOT NULL,
+  message TEXT NOT NULL,
+  is_read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Insert default admin user (password: admin123)
 -- Password hash for 'admin123' using bcrypt
 INSERT INTO users (username, email, password, role, full_name, phone) 

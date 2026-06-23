@@ -55,11 +55,15 @@ const dashboardController = require('../controllers/dashboardController');
 const userController = require('../controllers/userController');
 const labController = require('../controllers/labController');
 const superAdminController = require('../controllers/superAdminController');
+const contactController = require('../controllers/contactController');
 
 // Auth routes
 router.post('/auth/register-lab', authController.registerLab);
 router.post('/auth/login', authController.login);
 router.get('/auth/profile', auth, authController.getProfile);
+
+// Public contact form
+router.post('/contact', contactController.createMessage);
 
 // Patient routes
 router.get('/patients/all', auth, patientController.getAllPatientsForDropdown);
@@ -134,5 +138,35 @@ router.post('/admin/users', auth, superAdminOnly, superAdminController.createUse
 router.put('/admin/users/:id', auth, superAdminOnly, superAdminController.updateUser);
 router.patch('/admin/users/:id/toggle-status', auth, superAdminOnly, superAdminController.toggleUserStatus);
 router.delete('/admin/users/:id', auth, superAdminOnly, superAdminController.deleteUser);
+
+// Contact messages (super admin)
+router.get('/admin/messages', auth, superAdminOnly, contactController.getMessages);
+router.patch('/admin/messages/:id/read', auth, superAdminOnly, contactController.markRead);
+router.delete('/admin/messages/:id', auth, superAdminOnly, contactController.deleteMessage);
+
+// ---------------------------------------------------------------------------
+// Cross-lab data management (super admin can view & edit everything).
+// These reuse the standard controllers; for a super admin `req.lab_id` is
+// undefined, so records are NOT scoped to a single lab and an optional
+// `?lab_id=` query parameter filters by a specific laboratory.
+// ---------------------------------------------------------------------------
+router.get('/admin/patients', auth, superAdminOnly, patientController.getAllPatients);
+router.get('/admin/patients/:id', auth, superAdminOnly, patientController.getPatientById);
+router.put('/admin/patients/:id', auth, superAdminOnly, patientController.updatePatient);
+router.delete('/admin/patients/:id', auth, superAdminOnly, patientController.deletePatient);
+
+router.get('/admin/doctors', auth, superAdminOnly, doctorController.getAllDoctors);
+router.get('/admin/doctors/:id', auth, superAdminOnly, doctorController.getDoctorById);
+router.put('/admin/doctors/:id', auth, superAdminOnly, doctorController.updateDoctor);
+router.delete('/admin/doctors/:id', auth, superAdminOnly, doctorController.deleteDoctor);
+
+router.get('/admin/tests', auth, superAdminOnly, testController.getAllTests);
+router.get('/admin/tests/:id', auth, superAdminOnly, testController.getTestById);
+router.put('/admin/tests/:id', auth, superAdminOnly, testController.updateTest);
+router.delete('/admin/tests/:id', auth, superAdminOnly, testController.deleteTest);
+
+router.get('/admin/orders', auth, superAdminOnly, orderController.getAllOrders);
+router.get('/admin/orders/:id', auth, superAdminOnly, orderController.getOrderById);
+router.put('/admin/orders/:id/status', auth, superAdminOnly, orderController.updateOrderStatus);
 
 module.exports = router;

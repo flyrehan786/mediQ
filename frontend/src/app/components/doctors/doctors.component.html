@@ -1,27 +1,22 @@
 <div class="fade-in">
-  <div class="page-header d-flex justify-content-between align-items-center">
+  <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <h2 class="mb-0">Doctors</h2>
-    <button class="btn btn-primary" (click)="openModal()">
-      Add Doctor
-    </button>
+    <div class="page-toolbar">
+      <input type="text" class="form-control form-control-sm toolbar-search" placeholder="Search by name, specialization, phone..."
+             [(ngModel)]="searchTerm" (keyup)="applyFilters()">
+      <button class="btn btn-sm btn-primary" (click)="openModal()">Add Doctor</button>
+    </div>
   </div>
 
   <div class="card">
     <div class="card-body">
-      <div class="row mb-3">
-        <div class="col-md-6">
-          <label class="form-label">Search</label>
-          <input type="text" class="form-control" placeholder="Search by name, specialization, phone..." 
-                 [(ngModel)]="searchTerm" (keyup)="applyFilters()">
-        </div>
-      </div>
 
       <div *ngIf="loading" class="text-center py-5">
         <div class="spinner-border text-primary"></div>
       </div>
 
       <div *ngIf="!loading" class="table-responsive">
-        <table class="table table-hover">
+        <table class="table table-bordered table-hover">
           <thead>
             <tr>
               <th>Name / Specialization</th>
@@ -38,11 +33,11 @@
               <td>{{ doctor.email || 'N/A' }}</td>
               <td>{{ doctor.license_number || 'N/A' }}</td>
               <td>
-                <button class="btn btn-sm btn-outline-primary me-1" (click)="openModal(doctor)">
-                  Edit
+                <button class="btn btn-sm btn-primary me-1" (click)="openModal(doctor)" title="Edit">
+                  <i class="bi bi-pencil"></i>
                 </button>
-                <button class="btn btn-sm btn-outline-danger" (click)="deleteDoctor(doctor.id)">
-                  Delete
+                <button class="btn btn-sm btn-danger" (click)="deleteDoctor(doctor.id)" title="Delete">
+                  <i class="bi bi-trash"></i>
                 </button>
               </td>
             </tr>
@@ -54,7 +49,7 @@
       </div>
 
       <!-- Pagination -->
-      <div class="d-flex justify-content-between align-items-center mt-3" *ngIf="!loading && totalItems > 0">
+      <div class="d-flex justify-content-end align-items-center gap-3 mt-3" *ngIf="!loading && totalItems > 0">
         <button class="btn btn-outline-secondary" (click)="previousPage()" [disabled]="currentPage === 1">
           Previous
         </button>

@@ -1,7 +1,11 @@
 import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
+import { ThemeService } from '../../services/theme.service';
+
+declare var bootstrap: any;
 
 @Component({
   selector: 'app-super-admin',
@@ -10,7 +14,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class SuperAdminComponent implements OnInit {
   currentUser: any;
-  activeView: 'dashboard' | 'labs' | 'users' = 'dashboard';
+  activeView: 'dashboard' | 'labs' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders' = 'dashboard';
   sidebarCollapsed = false;
 
   stats: any = { labs: {}, users: {}, totals: {}, topLabs: [] };
@@ -38,6 +42,70 @@ export class SuperAdminComponent implements OnInit {
   // Lab options for dropdowns (approved labs)
   labOptions: any[] = [];
 
+  // Contact messages
+  messages: any[] = [];
+  messagesTotal = 0;
+  messagesUnread = 0;
+  messagesLoading = false;
+
+  // Patients (cross-lab)
+  patients: any[] = [];
+  patientsTotal = 0;
+  patientsPage = 1;
+  patientsLimit = 10;
+  patientSearch = '';
+  patientLabFilter = '';
+  patientsLoading = false;
+  showPatientModal = false;
+  editingPatientId: number | null = null;
+  patientForm: any = this.emptyPatientForm();
+  patientModalError = '';
+  savingPatient = false;
+
+  // Doctors (cross-lab)
+  doctors: any[] = [];
+  doctorsTotal = 0;
+  doctorsPage = 1;
+  doctorsLimit = 10;
+  doctorSearch = '';
+  doctorLabFilter = '';
+  doctorsLoading = false;
+  showDoctorModal = false;
+  editingDoctorId: number | null = null;
+  doctorForm: any = this.emptyDoctorForm();
+  doctorModalError = '';
+  savingDoctor = false;
+
+  // Tests (cross-lab)
+  tests: any[] = [];
+  testsTotal = 0;
+  testsPage = 1;
+  testsLimit = 10;
+  testSearch = '';
+  testLabFilter = '';
+  testsLoading = false;
+  showTestModal = false;
+  editingTestId: number | null = null;
+  testForm: any = this.emptyTestForm();
+  testModalError = '';
+  savingTest = false;
+
+  // Orders (cross-lab)
+  orders: any[] = [];
+  ordersTotal = 0;
+  ordersPage = 1;
+  ordersLimit = 10;
+  orderSearch = '';
+  orderLabFilter = '';
+  orderStatusFilter = '';
+  orderPaymentFilter = '';
+  ordersLoading = false;
+  showOrderModal = false;
+  orderDetail: any = null;
+  orderModalError = '';
+  savingOrder = false;
+  orderStatusOptions = ['pending', 'sample_collected', 'in_progress', 'completed', 'cancelled'];
+
   roles = ['admin', 'lab_technician', 'receptionist', 'doctor'];
 
   // User modal
@@ -49,6 +117,13 @@ export class SuperAdminComponent implements OnInit {
 
   message = '';
   messageType: 'success' | 'danger' = 'success';
+
+  // Change password
+  passwordForm!: FormGroup;
+  passwordModal: any;
+  passwordLoading = false;
+  passwordError = '';
+  passwordSuccess = '';
 
   // ---------------- Charts (horizontal bars, matching the user dashboard) ----------------
   // Labs by status
@@ -125,13 +200,72 @@ export class SuperAdminComponent implements OnInit {
 
   constructor(
     private api: ApiService,
-    public authService: AuthService
+    public authService: AuthService,
+    public themeService: ThemeService,
+    private fb: FormBuilder
   ) { }
 
   ngOnInit(): void {
     this.currentUser = this.authService.currentUserValue;
     this.loadStats();
     this.loadLabOptions();
+    this.loadMessages();
+
+    this.passwordForm = this.fb.group({
+      currentPassword: ['', Validators.required],
+      newPassword: ['', [Validators.required, Validators.minLength(6)]],
+      confirmPassword: ['', Validators.required]
+    });
+  }
+
+  getInitials(): string {
+    const name = this.currentUser?.user?.full_name || this.currentUser?.user?.username || 'U';
+    return name.trim().charAt(0).toUpperCase();
+  }
+
+  openChangePassword() {
+    this.passwordError = '';
+    this.passwordSuccess = '';
+    this.passwordForm.reset();
+    if (!this.passwordModal) {
+      this.passwordModal = new bootstrap.Modal(document.getElementById('saChangePasswordModal'));
+    }
+    this.passwordModal.show();
+  }
+
+  changePassword() {
+    this.passwordError = '';
+    this.passwordSuccess = '';
+
+    if (this.passwordForm.invalid) {
+      this.passwordForm.markAllAsTouched();
+      return;
+    }
+
+    const { currentPassword, newPassword, confirmPassword } = this.passwordForm.value;
+    if (newPassword !== confirmPassword) {
+      this.passwordError = 'New password and confirmation do not match';
+      return;
+    }
+
+    const userId = this.currentUser?.user?.id;
+    if (!userId) {
+      this.passwordError = 'Unable to identify current user';
+      return;
+    }
+
+    this.passwordLoading = true;
+    this.api.changePassword(userId, { currentPassword, newPassword }).subscribe({
+      next: () => {
+        this.passwordLoading = false;
+        this.passwordSuccess = 'Password changed successfully';
+        this.passwordForm.reset();
+      },
+      error: (err) => {
+        this.passwordLoading = false;
+        this.passwordError = err?.error?.error || 'Failed to change password';
+      }
+    });
   }
 
   emptyUserForm() {
@@ -147,7 +281,25 @@ export class SuperAdminComponent implements OnInit {
     };
   }
 
-  setView(view: 'dashboard' | 'labs' | 'users') {
+  emptyPatientForm() {
+    return {
+      name: '', date_of_birth: '', age: null, gender: 'Male', phone: '', email: '',
+      address: '', blood_group: '', emergency_contact: '', medical_history: ''
+    };
+  }
+
+  emptyDoctorForm() {
+    return { name: '', specialization: '', phone: '', email: '', address: '', license_number: '' };
+  }
+
+  emptyTestForm() {
+    return {
+      test_code: '', name: '', category_id: null, category_name: '', description: '', price: 0,
+      normal_range: '', unit: '', sample_type: '', preparation_instructions: '', turnaround_time: null
+    };
+  }
+
+  setView(view: 'dashboard' | 'labs' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders') {
     this.activeView = view;
     if (view === 'labs' && this.labs.length === 0) {
       this.loadLabs();
@@ -155,6 +307,56 @@ export class SuperAdminComponent implements OnInit {
     if (view === 'users' && this.users.length === 0) {
       this.loadUsers();
     }
+    if (view === 'messages') {
+      this.loadMessages();
+    }
+    if (view === 'patients' && this.patients.length === 0) {
+      this.loadPatients();
+    }
+    if (view === 'doctors' && this.doctors.length === 0) {
+      this.loadDoctors();
+    }
+    if (view === 'tests' && this.tests.length === 0) {
+      this.loadTests();
+    }
+    if (view === 'orders' && this.orders.length === 0) {
+      this.loadOrders();
+    }
+  }
+
+  // ----- Contact messages -----
+  loadMessages() {
+    this.messagesLoading = true;
+    this.api.getAdminMessages().subscribe({
+      next: (res) => {
+        this.messages = res.data || [];
+        this.messagesTotal = res.total || 0;
+        this.messagesUnread = res.unread || 0;
+        this.messagesLoading = false;
+      },
+      error: () => { this.messagesLoading = false; }
+    });
+  }
+
+  toggleMessageRead(msg: any) {
+    const newState = !msg.is_read;
+    this.api.markMessageRead(msg.id, newState).subscribe({
+      next: () => {
+        msg.is_read = newState ? 1 : 0;
+        this.messagesUnread = this.messages.filter(m => !m.is_read).length;
+      }
+    });
+  }
+
+  deleteMessage(msg: any) {
+    if (!confirm('Delete this message? This cannot be undone.')) return;
+    this.api.deleteMessage(msg.id).subscribe({
+      next: () => {
+        this.messages = this.messages.filter(m => m.id !== msg.id);
+        this.messagesTotal = this.messages.length;
+        this.messagesUnread = this.messages.filter(m => !m.is_read).length;
+      }
+    });
   }
 
   toggleSidebar() {
@@ -389,6 +591,279 @@ export class SuperAdminComponent implements OnInit {
     this.message = message;
     this.messageType = type;
     setTimeout(() => this.message = '', 4000);
+  }
+
+  // =====================================================================
+  // Cross-lab Patients
+  // =====================================================================
+  loadPatients() {
+    this.patientsLoading = true;
+    this.api.getAdminPatients({
+      search: this.patientSearch,
+      lab_id: this.patientLabFilter,
+      page: this.patientsPage,
+      limit: this.patientsLimit
+    }).subscribe({
+      next: (res) => {
+        this.patients = res.data || [];
+        this.patientsTotal = res.total || 0;
+        this.patientsLoading = false;
+      },
+      error: () => { this.patientsLoading = false; this.notify('Failed to load patients', 'danger'); }
+    });
+  }
+
+  searchPatients() { this.patientsPage = 1; this.loadPatients(); }
+  get patientsTotalPages() { return Math.max(1, Math.ceil(this.patientsTotal / this.patientsLimit)); }
+  changePatientsPage(page: number) {
+    if (page < 1 || page > this.patientsTotalPages) return;
+    this.patientsPage = page; this.loadPatients();
+  }
+
+  openEditPatient(p: any) {
+    this.editingPatientId = p.id;
+    this.patientModalError = '';
+    this.patientForm = {
+      name: p.name || '',
+      date_of_birth: p.date_of_birth ? p.date_of_birth.substring(0, 10) : '',
+      age: p.age ?? null,
+      gender: p.gender || 'Male',
+      phone: p.phone || '',
+      email: p.email || '',
+      address: p.address || '',
+      blood_group: p.blood_group || '',
+      emergency_contact: p.emergency_contact || '',
+      medical_history: p.medical_history || ''
+    };
+    this.showPatientModal = true;
+  }
+
+  closePatientModal() { this.showPatientModal = false; }
+
+  savePatient() {
+    this.patientModalError = '';
+    const f = this.patientForm;
+    if (!f.name || !f.gender || !f.phone) {
+      this.patientModalError = 'Name, gender and phone are required.';
+      return;
+    }
+    if (this.editingPatientId == null) return;
+    this.savingPatient = true;
+    this.api.updateAdminPatient(this.editingPatientId, f).subscribe({
+      next: () => {
+        this.savingPatient = false;
+        this.showPatientModal = false;
+        this.notify('Patient updated.', 'success');
+        this.loadPatients();
+      },
+      error: (err) => { this.savingPatient = false; this.patientModalError = err.error?.error || 'Failed to update patient.'; }
+    });
+  }
+
+  deletePatient(p: any) {
+    if (!confirm(`Delete patient "${p.name}"?`)) return;
+    this.api.deleteAdminPatient(p.id).subscribe({
+      next: () => { this.notify('Patient deleted.', 'success'); this.loadPatients(); },
+      error: (err) => this.notify(err.error?.error || 'Failed to delete patient', 'danger')
+    });
+  }
+
+  // =====================================================================
+  // Cross-lab Doctors
+  // =====================================================================
+  loadDoctors() {
+    this.doctorsLoading = true;
+    this.api.getAdminDoctors({
+      search: this.doctorSearch,
+      lab_id: this.doctorLabFilter,
+      page: this.doctorsPage,
+      limit: this.doctorsLimit
+    }).subscribe({
+      next: (res) => {
+        this.doctors = res.data || [];
+        this.doctorsTotal = res.total || 0;
+        this.doctorsLoading = false;
+      },
+      error: () => { this.doctorsLoading = false; this.notify('Failed to load doctors', 'danger'); }
+    });
+  }
+
+  searchDoctors() { this.doctorsPage = 1; this.loadDoctors(); }
+  get doctorsTotalPages() { return Math.max(1, Math.ceil(this.doctorsTotal / this.doctorsLimit)); }
+  changeDoctorsPage(page: number) {
+    if (page < 1 || page > this.doctorsTotalPages) return;
+    this.doctorsPage = page; this.loadDoctors();
+  }
+
+  openEditDoctor(d: any) {
+    this.editingDoctorId = d.id;
+    this.doctorModalError = '';
+    this.doctorForm = {
+      name: d.name || '',
+      specialization: d.specialization || '',
+      phone: d.phone || '',
+      email: d.email || '',
+      address: d.address || '',
+      license_number: d.license_number || ''
+    };
+    this.showDoctorModal = true;
+  }
+
+  closeDoctorModal() { this.showDoctorModal = false; }
+
+  saveDoctor() {
+    this.doctorModalError = '';
+    const f = this.doctorForm;
+    if (!f.name) { this.doctorModalError = 'Doctor name is required.'; return; }
+    if (this.editingDoctorId == null) return;
+    this.savingDoctor = true;
+    this.api.updateAdminDoctor(this.editingDoctorId, f).subscribe({
+      next: () => {
+        this.savingDoctor = false;
+        this.showDoctorModal = false;
+        this.notify('Doctor updated.', 'success');
+        this.loadDoctors();
+      },
+      error: (err) => { this.savingDoctor = false; this.doctorModalError = err.error?.error || 'Failed to update doctor.'; }
+    });
+  }
+
+  deleteDoctor(d: any) {
+    if (!confirm(`Delete doctor "${d.name}"?`)) return;
+    this.api.deleteAdminDoctor(d.id).subscribe({
+      next: () => { this.notify('Doctor deleted.', 'success'); this.loadDoctors(); },
+      error: (err) => this.notify(err.error?.error || 'Failed to delete doctor', 'danger')
+    });
+  }
+
+  // =====================================================================
+  // Cross-lab Tests
+  // =====================================================================
+  loadTests() {
+    this.testsLoading = true;
+    this.api.getAdminTests({
+      search: this.testSearch,
+      lab_id: this.testLabFilter,
+      page: this.testsPage,
+      limit: this.testsLimit
+    }).subscribe({
+      next: (res) => {
+        this.tests = res.data || [];
+        this.testsTotal = res.total || 0;
+        this.testsLoading = false;
+      },
+      error: () => { this.testsLoading = false; this.notify('Failed to load tests', 'danger'); }
+    });
+  }
+
+  searchTests() { this.testsPage = 1; this.loadTests(); }
+  get testsTotalPages() { return Math.max(1, Math.ceil(this.testsTotal / this.testsLimit)); }
+  changeTestsPage(page: number) {
+    if (page < 1 || page > this.testsTotalPages) return;
+    this.testsPage = page; this.loadTests();
+  }
+
+  openEditTest(t: any) {
+    this.editingTestId = t.id;
+    this.testModalError = '';
+    this.testForm = {
+      test_code: t.test_code || '',
+      name: t.name || '',
+      category_id: t.category_id ?? null,
+      category_name: t.category_name || '',
+      description: t.description || '',
+      price: t.price ?? 0,
+      normal_range: t.normal_range || '',
+      unit: t.unit || '',
+      sample_type: t.sample_type || '',
+      preparation_instructions: t.preparation_instructions || '',
+      turnaround_time: t.turnaround_time ?? null
+    };
+    this.showTestModal = true;
+  }
+
+  closeTestModal() { this.showTestModal = false; }
+
+  saveTest() {
+    this.testModalError = '';
+    const f = this.testForm;
+    if (!f.name || f.price === null || f.price === '') {
+      this.testModalError = 'Name and price are required.';
+      return;
+    }
+    if (this.editingTestId == null) return;
+    this.savingTest = true;
+    this.api.updateAdminTest(this.editingTestId, f).subscribe({
+      next: () => {
+        this.savingTest = false;
+        this.showTestModal = false;
+        this.notify('Test updated.', 'success');
+        this.loadTests();
+      },
+      error: (err) => { this.savingTest = false; this.testModalError = err.error?.error || 'Failed to update test.'; }
+    });
+  }
+
+  deleteTest(t: any) {
+    if (!confirm(`Delete test "${t.name}"?`)) return;
+    this.api.deleteAdminTest(t.id).subscribe({
+      next: () => { this.notify('Test deleted.', 'success'); this.loadTests(); },
+      error: (err) => this.notify(err.error?.error || 'Failed to delete test', 'danger')
+    });
+  }
+
+  // =====================================================================
+  // Cross-lab Orders
+  // =====================================================================
+  loadOrders() {
+    this.ordersLoading = true;
+    this.api.getAdminOrders({
+      search: this.orderSearch,
+      lab_id: this.orderLabFilter,
+      status: this.orderStatusFilter,
+      payment_status: this.orderPaymentFilter,
+      page: this.ordersPage,
+      limit: this.ordersLimit
+    }).subscribe({
+      next: (res) => {
+        this.orders = res.data || [];
+        this.ordersTotal = res.total || 0;
+        this.ordersLoading = false;
+      },
+      error: () => { this.ordersLoading = false; this.notify('Failed to load orders', 'danger'); }
+    });
+  }
+
+  searchOrders() { this.ordersPage = 1; this.loadOrders(); }
+  get ordersTotalPages() { return Math.max(1, Math.ceil(this.ordersTotal / this.ordersLimit)); }
+  changeOrdersPage(page: number) {
+    if (page < 1 || page > this.ordersTotalPages) return;
+    this.ordersPage = page; this.loadOrders();
+  }
+
+  openOrder(o: any) {
+    this.orderModalError = '';
+    this.orderDetail = null;
+    this.showOrderModal = true;
+    this.api.getAdminOrder(o.id).subscribe({
+      next: (res) => { this.orderDetail = res; },
+      error: (err) => { this.orderModalError = err.error?.error || 'Failed to load order'; }
+    });
+  }
+
+  closeOrderModal() { this.showOrderModal = false; this.orderDetail = null; }
+
+  saveOrderStatus() {
+    if (!this.orderDetail) return;
+    this.savingOrder = true;
+    this.api.updateAdminOrderStatus(this.orderDetail.id, { status: this.orderDetail.status }).subscribe({
+      next: () => {
+        this.savingOrder = false;
+        this.notify('Order status updated.', 'success');
+        this.loadOrders();
+      },
+      error: (err) => { this.savingOrder = false; this.orderModalError = err.error?.error || 'Failed to update order'; }
+    });
   }
 
   logout() {

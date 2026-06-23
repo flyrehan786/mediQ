@@ -16,8 +16,11 @@ import { SuperAdminGuard } from './guards/super-admin.guard';
 import { RegisterLabComponent } from './components/register-lab/register-lab.component';
 import { TestCategoriesComponent } from './components/test-categories/test-categories.component';
 import { SuperAdminComponent } from './components/super-admin/super-admin.component';
+import { WebsiteComponent } from './components/website/website.component';
 
 const routes: Routes = [
+  { path: '', component: WebsiteComponent, pathMatch: 'full' },
+  { path: 'website', component: WebsiteComponent },
   { path: 'login', component: LoginComponent },
   { path: 'register-lab', component: RegisterLabComponent },
   { path: 'super-admin', component: SuperAdminComponent, canActivate: [SuperAdminGuard] },

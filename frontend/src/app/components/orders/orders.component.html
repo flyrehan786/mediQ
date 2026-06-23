@@ -1,58 +1,42 @@
 <div class="fade-in">
-  <div class="page-header d-flex justify-content-between align-items-center">
+  <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <h2 class="mb-0">Orders</h2>
-    <button class="btn btn-primary" routerLink="/orders/new">
-      New Order
-    </button>
+    <div class="page-toolbar">
+      <input type="text" class="form-control form-control-sm toolbar-search" placeholder="Search by order #, patient, doctor..."
+             [(ngModel)]="searchTerm" (keyup)="onFilterChange()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="From Date" [(ngModel)]="dateFrom" (change)="onFilterChange()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="To Date" [(ngModel)]="dateTo" (change)="onFilterChange()">
+      <select class="form-select form-select-sm toolbar-select" [(ngModel)]="statusFilter" (change)="onFilterChange()">
+        <option value="">All Status</option>
+        <option value="pending">Pending</option>
+        <option value="sample_collected">Sample Collected</option>
+        <option value="in_progress">In Progress</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <select class="form-select form-select-sm toolbar-select" [(ngModel)]="paymentFilter" (change)="onFilterChange()">
+        <option value="">All Payment Status</option>
+        <option value="unpaid">Unpaid</option>
+        <option value="partial">Partial</option>
+        <option value="paid">Paid</option>
+      </select>
+      <button class="btn btn-sm btn-primary" routerLink="/orders/new">New Order</button>
+    </div>
   </div>
 
   <div class="card">
     <div class="card-body">
-      <div class="row mb-3 g-2">
-        <div class="col">
-          <label class="form-label">Search</label>
-          <input type="text" class="form-control" placeholder="Search by order #, patient, doctor..." 
-                 [(ngModel)]="searchTerm" (keyup)="onFilterChange()">
-        </div>
-        <div class="col">
-          <label class="form-label">From Date</label>
-          <input type="date" class="form-control" [(ngModel)]="dateFrom" (change)="onFilterChange()">
-        </div>
-        <div class="col">
-          <label class="form-label">To Date</label>
-          <input type="date" class="form-control" [(ngModel)]="dateTo" (change)="onFilterChange()">
-        </div>
-        <div class="col">
-          <label class="form-label">Filter by Status</label>
-          <select class="form-select" [(ngModel)]="statusFilter" (change)="onFilterChange()">
-            <option value="">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="sample_collected">Sample Collected</option>
-            <option value="in_progress">In Progress</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
-        <div class="col">
-          <label class="form-label">Filter by Payment</label>
-          <select class="form-select" [(ngModel)]="paymentFilter" (change)="onFilterChange()">
-            <option value="">All Payment Status</option>
-            <option value="unpaid">Unpaid</option>
-            <option value="partial">Partial</option>
-            <option value="paid">Paid</option>
-          </select>
-        </div>
-      </div>
 
       <div *ngIf="loading" class="text-center py-5">
         <div class="spinner-border text-primary"></div>
       </div>
 
       <div *ngIf="!loading" class="table-responsive">
-        <table class="table table-hover">
+        <table class="table table-bordered table-hover">
           <thead>
             <tr>
               <th>Order #</th>
+              <th>Code</th>
               <th>Patient</th>
               <th>Doctor</th>
               <th>Date</th>
@@ -65,10 +49,8 @@
           <tbody>
             <tr *ngFor="let order of orders">
               <td><strong>{{ order.order_number }}</strong></td>
-              <td>
-                <div>{{ order.patient_name }}</div>
-                <small class="text-muted">{{ order.patient_code }}</small>
-              </td>
+              <td>{{ order.patient_code }}</td>
+              <td>{{ order.patient_name }}</td>
               <td>{{ order.doctor_name || 'N/A' }}</td>
               <td>{{ order.created_at | date:'short' }}</td>
               <td>Rs.{{ order.total_amount - order.discount }}</td>
@@ -83,20 +65,20 @@
                 </span>
               </td>
               <td>
-                <button class="btn btn-sm btn-outline-primary" [routerLink]="['/orders', order.id]">
-                  View
+                <button class="btn btn-sm btn-primary" [routerLink]="['/orders', order.id]" title="View">
+                  <i class="bi bi-eye"></i>
                 </button>
               </td>
             </tr>
             <tr *ngIf="!loading && orders.length === 0">
-              <td colspan="8" class="text-center text-muted py-4">No orders found</td>
+              <td colspan="9" class="text-center text-muted py-4">No orders found</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <!-- Pagination -->
-      <div class="d-flex justify-content-between align-items-center mt-3" *ngIf="!loading && totalItems > 0">
+      <div class="d-flex justify-content-end align-items-center gap-3 mt-3" *ngIf="!loading && totalItems > 0">
         <button class="btn btn-outline-secondary" (click)="previousPage()" [disabled]="currentPage === 1">
           Previous
         </button>

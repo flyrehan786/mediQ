@@ -6,10 +6,16 @@
   --danger-color: #dc3545;
   --warning-color: #ffc107;
   --info-color: #0dcaf0;
+  --bs-body-font-family: 'Barlow', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Reduce base font size everywhere (scales Bootstrap's rem-based sizing) */
+html {
+  font-size: 14px;
 }
 
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: 'Barlow', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background-color: #ffffff;
   margin: 0;
   padding: 0;
@@ -46,6 +52,19 @@ body {
   border-bottom: 2px solid #dee2e6;
 }
 
+/* Compact action buttons in table cells */
+.table td .btn-sm {
+  --bs-btn-padding-y: 0.15rem;
+  --bs-btn-padding-x: 0.4rem;
+  --bs-btn-font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.table td .btn-sm i {
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+
 .badge {
   padding: 6px 12px;
   border-radius: 6px;
@@ -76,6 +95,47 @@ body {
   border: 1px solid #dee2e6;
 }
 
+/* Compact right-aligned filter toolbar used in page headers */
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.page-toolbar .toolbar-search {
+  width: 220px;
+}
+
+.page-toolbar .toolbar-select {
+  width: 150px;
+}
+
+.page-toolbar .toolbar-date {
+  width: 150px;
+}
+
+/* Tablet: toolbar drops to its own line, search grows, others stay compact */
+@media (max-width: 991.98px) {
+  .page-toolbar {
+    width: 100%;
+  }
+  .page-toolbar .toolbar-search {
+    flex: 1 1 220px;
+    width: auto;
+  }
+}
+
+/* Mobile: stack every control full width */
+@media (max-width: 575.98px) {
+  .page-toolbar > * {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
 .loading-spinner {
   display: flex;
   justify-content: center;
@@ -98,3 +158,89 @@ body {
 .fade-in {
   animation: fadeIn 0.3s ease-in;
 }
+
+/* ===== Dark Theme Overrides ===== */
+/* Bootstrap 5.3 handles most component theming via data-bs-theme="dark".
+   These rules override custom hard-coded light colors used in this app. */
+[data-bs-theme="dark"] body {
+  background-color: #121212;
+  color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .navbar.bg-white {
+  background-color: #1e1e1e !important;
+  border-color: #343a40 !important;
+}
+
+[data-bs-theme="dark"] .navbar.navbar-light .navbar-nav .nav-link {
+  color: #cfd4da;
+}
+
+[data-bs-theme="dark"] .navbar.navbar-light .navbar-nav .nav-link:hover,
+[data-bs-theme="dark"] .navbar.navbar-light .navbar-nav .nav-link.active {
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .navbar.navbar-light .navbar-toggler {
+  border-color: #343a40;
+}
+
+[data-bs-theme="dark"] .card {
+  background-color: #1e1e1e;
+  border-color: #343a40;
+}
+
+[data-bs-theme="dark"] .card-header.bg-white {
+  background-color: #1e1e1e !important;
+  border-color: #343a40;
+}
+
+[data-bs-theme="dark"] .form-control,
+[data-bs-theme="dark"] .form-select {
+  background-color: #1e1e1e;
+  border-color: #343a40;
+  color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .form-control::placeholder {
+  color: #6c757d;
+}
+
+[data-bs-theme="dark"] .input-group-text {
+  background-color: #2a2a2a;
+  border-color: #343a40;
+  color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .table {
+  --bs-table-bg: #1e1e1e;
+  --bs-table-color: #e9ecef;
+  --bs-table-border-color: #343a40;
+  background-color: #1e1e1e;
+}
+
+[data-bs-theme="dark"] .table thead,
+[data-bs-theme="dark"] .table thead th {
+  background-color: #1e1e1e;
+  border-color: #343a40;
+}
+
+[data-bs-theme="dark"] .page-header {
+  background: #1e1e1e;
+  border-color: #343a40;
+}
+
+[data-bs-theme="dark"] .theme-toggle {
+  color: #ffc107;
+}
+
+.theme-toggle {
+  color: #495057;
+  border: none;
+  text-decoration: none;
+}
+
+.theme-toggle:hover {
+  color: #0d6efd;
+}
+

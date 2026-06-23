@@ -1,37 +1,18 @@
 <div class="fade-in">
-  <div class="page-header d-flex justify-content-between align-items-center">
+  <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <h2 class="mb-0">Reports</h2>
-    <button class="btn btn-success" (click)="exportToCSV()">
-      Export to CSV
-    </button>
-  </div>
-
-  <div class="card mb-3">
-    <div class="card-body">
-      <div class="row g-3">
-        <div class="col-md-3">
-          <label class="form-label">Search</label>
-          <input type="text" class="form-control" placeholder="Search orders..." 
-                 [(ngModel)]="searchTerm" (keyup)="onFilterChange()">
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">From Date</label>
-          <input type="date" class="form-control" [(ngModel)]="dateFrom" (change)="onFilterChange()">
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">To Date</label>
-          <input type="date" class="form-control" [(ngModel)]="dateTo" (change)="onFilterChange()">
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">Payment Status</label>
-          <select class="form-select" [(ngModel)]="paymentFilter" (change)="onFilterChange()">
-            <option value="">All</option>
-            <option value="unpaid">Unpaid</option>
-            <option value="partial">Partial</option>
-            <option value="paid">Paid</option>
-          </select>
-        </div>
-      </div>
+    <div class="page-toolbar">
+      <input type="text" class="form-control form-control-sm toolbar-search" placeholder="Search orders..."
+             [(ngModel)]="searchTerm" (keyup)="onFilterChange()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="From Date" [(ngModel)]="dateFrom" (change)="onFilterChange()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="To Date" [(ngModel)]="dateTo" (change)="onFilterChange()">
+      <select class="form-select form-select-sm toolbar-select" [(ngModel)]="paymentFilter" (change)="onFilterChange()">
+        <option value="">All</option>
+        <option value="unpaid">Unpaid</option>
+        <option value="partial">Partial</option>
+        <option value="paid">Paid</option>
+      </select>
+      <button class="btn btn-sm btn-success" (click)="exportToCSV()">Export to CSV</button>
     </div>
   </div>
 
@@ -45,14 +26,20 @@
       </div>
 
       <div *ngIf="!loading" class="table-responsive">
-        <table class="table table-hover">
+        <table class="table table-bordered table-hover">
           <thead>
             <tr>
               <th>Order #</th>
+              <th>Code</th>
               <th>Patient</th>
               <th>Doctor</th>
+              <th>Priority</th>
               <th>Date</th>
-              <th>Amount</th>
+              <th class="text-end">Total</th>
+              <th class="text-end">Discount</th>
+              <th class="text-end">Net</th>
+              <th class="text-end">Paid</th>
+              <th class="text-end">Balance</th>
               <th>Payment</th>
               <th>Actions</th>
             </tr>
@@ -60,36 +47,45 @@
           <tbody>
             <tr *ngFor="let order of completedOrders">
               <td><strong>{{ order.order_number }}</strong></td>
-              <td>
-                <div>{{ order.patient_name }}</div>
-                <small class="text-muted">{{ order.patient_code }}</small>
-              </td>
+              <td>{{ order.patient_code }}</td>
+              <td>{{ order.patient_name }}</td>
               <td>{{ order.doctor_name || 'N/A' }}</td>
-              <td>{{ order.created_at | date:'short' }}</td>
-              <td>Rs.{{ order.total_amount - order.discount }}</td>
               <td>
-                <span class="badge" [ngClass]="order.payment_status === 'paid' ? 'bg-success' : 'bg-warning'">
+                <span class="badge"
+                      [ngClass]="order.priority === 'stat' ? 'bg-danger' : (order.priority === 'urgent' ? 'bg-warning text-dark' : 'bg-secondary')">
+                  {{ (order.priority || 'normal') | titlecase }}
+                </span>
+              </td>
+              <td>{{ order.created_at | date:'short' }}</td>
+              <td class="text-end">Rs.{{ order.total_amount }}</td>
+              <td class="text-end">Rs.{{ order.discount }}</td>
+              <td class="text-end">Rs.{{ order.total_amount - order.discount }}</td>
+              <td class="text-end">Rs.{{ order.paid_amount }}</td>
+              <td class="text-end">Rs.{{ order.total_amount - order.discount - order.paid_amount }}</td>
+              <td>
+                <span class="badge"
+                      [ngClass]="order.payment_status === 'paid' ? 'bg-success' : (order.payment_status === 'partial' ? 'bg-warning text-dark' : 'bg-danger')">
                   {{ order.payment_status?.toUpperCase() }}
                 </span>
               </td>
               <td>
-                <button class="btn btn-sm btn-outline-primary me-1" [routerLink]="['/orders', order.id]">
-                  View
+                <button class="btn btn-sm btn-primary me-1" [routerLink]="['/orders', order.id]" title="View">
+                  <i class="bi bi-eye"></i>
                 </button>
-                <button class="btn btn-sm btn-outline-success" (click)="printReport(order)">
-                  Print
+                <button class="btn btn-sm btn-success" (click)="printReport(order)" title="Print">
+                  <i class="bi bi-printer"></i>
                 </button>
               </td>
             </tr>
             <tr *ngIf="!loading && completedOrders.length === 0">
-              <td colspan="7" class="text-center text-muted py-4">No completed orders found</td>
+              <td colspan="13" class="text-center text-muted py-4">No completed orders found</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <!-- Pagination -->
-      <div class="d-flex justify-content-between align-items-center mt-3" *ngIf="!loading && totalItems > 0">
+      <div class="d-flex justify-content-end align-items-center gap-3 mt-3" *ngIf="!loading && totalItems > 0">
         <button class="btn btn-outline-secondary" (click)="previousPage()" [disabled]="currentPage === 1">
           Previous
         </button>

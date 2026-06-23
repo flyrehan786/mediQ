@@ -314,6 +314,15 @@ export class DashboardComponent implements OnInit {
     return classes[status] || 'bg-secondary';
   }
 
+  getPaymentBadgeClass(status: string): string {
+    const classes: any = {
+      'unpaid': 'bg-danger',
+      'partial': 'bg-warning text-dark',
+      'paid': 'bg-success'
+    };
+    return classes[status] || 'bg-secondary';
+  }
+
   getStatusLabel(status: string): string {
     return status.replace('_', ' ').toUpperCase();
   }

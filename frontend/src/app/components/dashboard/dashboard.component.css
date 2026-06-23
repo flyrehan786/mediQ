@@ -1,1 +1,31 @@
 /* Dashboard specific styles */
+
+/* Compact Recent Orders filter toolbar */
+.orders-toolbar .search-input {
+  width: 280px;
+}
+
+.orders-toolbar .status-select,
+.orders-toolbar .date-input {
+  width: 170px;
+}
+
+/* Tablet: toolbar drops below the title but controls keep their compact sizes */
+@media (max-width: 991.98px) {
+  .orders-toolbar {
+    width: 100%;
+  }
+  .orders-toolbar .search-input {
+    flex: 1 1 240px;
+    width: auto;
+  }
+}
+
+/* Mobile: stack controls full width */
+@media (max-width: 575.98px) {
+  .orders-toolbar > * {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+

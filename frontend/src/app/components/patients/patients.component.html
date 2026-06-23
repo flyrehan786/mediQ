@@ -1,38 +1,28 @@
 <div class="fade-in">
-  <div class="page-header d-flex justify-content-between align-items-center">
+  <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <h2 class="mb-0">Patients</h2>
-    <button class="btn btn-primary" (click)="openModal()">
-      Add Patient
-    </button>
+    <div class="page-toolbar">
+      <input type="text" class="form-control form-control-sm toolbar-search" placeholder="Search by name, code, phone..."
+             [(ngModel)]="searchTerm" (keyup)="onSearch()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="From Date" [(ngModel)]="dateFrom" (change)="onSearch()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="To Date" [(ngModel)]="dateTo" (change)="onSearch()">
+      <button class="btn btn-sm btn-primary" (click)="openModal()">Add Patient</button>
+    </div>
   </div>
 
   <div class="card">
     <div class="card-body">
-      <div class="row mb-3 g-2">
-        <div class="col">
-          <label class="form-label">Search</label>
-          <input type="text" class="form-control" placeholder="Search by name, code, phone..." 
-                 [(ngModel)]="searchTerm" (keyup)="onSearch()">
-        </div>
-        <div class="col">
-          <label class="form-label">From Date</label>
-          <input type="date" class="form-control" [(ngModel)]="dateFrom" (change)="onSearch()">
-        </div>
-        <div class="col">
-          <label class="form-label">To Date</label>
-          <input type="date" class="form-control" [(ngModel)]="dateTo" (change)="onSearch()">
-        </div>
-      </div>
 
       <div *ngIf="loading" class="text-center py-5">
         <div class="spinner-border text-primary"></div>
       </div>
 
       <div *ngIf="!loading" class="table-responsive">
-        <table class="table table-hover">
+        <table class="table table-bordered table-hover">
           <thead>
             <tr>
-              <th>Code/Name</th>
+              <th>Code</th>
+              <th>Name</th>
               <th>Age/Gender</th>
               <th>Phone</th>
               <th>Blood Group</th>
@@ -41,16 +31,17 @@
           </thead>
           <tbody>
             <tr *ngFor="let patient of patients">
-              <td><strong>{{ patient.patient_code }}</strong> / {{ patient.name }}</td>
+              <td><strong>{{ patient.patient_code }}</strong></td>
+              <td>{{ patient.name }}</td>
               <td>{{ patient.age }} / {{ patient.gender }}</td>
               <td>{{ patient.phone }}</td>
               <td><span class="badge bg-danger">{{ patient.blood_group || 'N/A' }}</span></td>
               <td>
-                <button class="btn btn-sm btn-outline-primary me-1" (click)="openModal(patient)">
-                  Edit
+                <button class="btn btn-sm btn-primary me-1" (click)="openModal(patient)" title="Edit">
+                  <i class="bi bi-pencil"></i>
                 </button>
-                <button class="btn btn-sm btn-outline-danger" (click)="deletePatient(patient.id)">
-                  Delete
+                <button class="btn btn-sm btn-danger" (click)="deletePatient(patient.id)" title="Delete">
+                  <i class="bi bi-trash"></i>
                 </button>
               </td>
             </tr>
@@ -62,7 +53,7 @@
       </div>
 
       <!-- Pagination -->
-      <div class="d-flex justify-content-between align-items-center mt-3" *ngIf="!loading && totalItems > 0">
+      <div class="d-flex justify-content-end align-items-center gap-3 mt-3" *ngIf="!loading && totalItems > 0">
         <button class="btn btn-outline-secondary" (click)="previousPage()" [disabled]="currentPage === 1">
           Previous
         </button>
