@@ -54,11 +54,44 @@
 .modal-dialog-custom {
   width: 100%;
   max-width: 720px;
+  margin: 0 1rem;
 }
 .modal-dialog-custom .modal-content {
   background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 0.5rem;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+/* Bootstrap 5 sets header/body/footer padding via --bs-modal-* vars that are
+   only defined on .modal. This custom modal lacks .modal, so define them here. */
+.modal-dialog-custom .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1rem;
+  border-bottom: 1px solid #dee2e6;
+  border-top-left-radius: 0.5rem;
+  border-top-right-radius: 0.5rem;
+}
+.modal-dialog-custom .modal-title {
+  margin: 0;
+  line-height: 1.5;
+}
+.modal-dialog-custom .modal-body {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 1rem;
+}
+.modal-dialog-custom .modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid #dee2e6;
+  border-bottom-left-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
 }
 
 @media (max-width: 991px) {

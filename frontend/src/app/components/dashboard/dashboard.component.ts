@@ -127,6 +127,39 @@ export class DashboardComponent implements OnInit {
     }
   };
 
+  // Orders by Status Bar Chart Configuration
+  public ordersByStatusChartType: ChartType = 'bar';
+  public ordersByStatusChartData: ChartData<'bar'> = {
+    labels: [],
+    datasets: [
+      {
+        data: [],
+        label: 'Orders',
+        backgroundColor: [],
+        borderColor: [],
+        borderWidth: 1
+      }
+    ]
+  };
+  public ordersByStatusChartOptions: ChartConfiguration['options'] = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        ticks: {
+          stepSize: 1
+        }
+      }
+    }
+  };
+
   constructor(private apiService: ApiService, private authService: AuthService) { }
 
   ngOnInit() {
@@ -226,6 +259,43 @@ export class DashboardComponent implements OnInit {
             label: 'Payments',
             backgroundColor: ['#198754', '#dc3545'],
             borderColor: ['#198754', '#dc3545'],
+            borderWidth: 1
+          }
+        ]
+      };
+    }
+
+    // Update Orders by Status Bar Chart
+    const statusColorMap: any = {
+      pending: '#ffc107',
+      sample_collected: '#0dcaf0',
+      in_progress: '#0d6efd',
+      completed: '#198754',
+      cancelled: '#dc3545'
+    };
+    if (this.ordersByStatus && this.ordersByStatus.length > 0) {
+      const colors = this.ordersByStatus.map((s: any) => statusColorMap[s.status] || '#6c757d');
+      this.ordersByStatusChartData = {
+        labels: this.ordersByStatus.map((s: any) => this.getStatusLabel(s.status)),
+        datasets: [
+          {
+            data: this.ordersByStatus.map((s: any) => s.count),
+            label: 'Orders',
+            backgroundColor: colors,
+            borderColor: colors,
+            borderWidth: 1
+          }
+        ]
+      };
+    } else {
+      this.ordersByStatusChartData = {
+        labels: [],
+        datasets: [
+          {
+            data: [],
+            label: 'Orders',
+            backgroundColor: [],
+            borderColor: [],
             borderWidth: 1
           }
         ]

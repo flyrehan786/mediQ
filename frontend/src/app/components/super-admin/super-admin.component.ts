@@ -50,19 +50,21 @@ export class SuperAdminComponent implements OnInit {
   message = '';
   messageType: 'success' | 'danger' = 'success';
 
-  // ---------------- Charts ----------------
-  // Labs by status (doughnut)
-  public labStatusChartType: 'doughnut' = 'doughnut';
-  public labStatusChartData: ChartData<'doughnut'> = {
+  // ---------------- Charts (horizontal bars, matching the user dashboard) ----------------
+  // Labs by status
+  public labStatusChartType: 'bar' = 'bar';
+  public labStatusChartData: ChartData<'bar'> = {
     labels: ['Approved', 'Pending', 'Rejected'],
     datasets: [{
       data: [0, 0, 0],
+      label: 'Laboratories',
       backgroundColor: ['#198754', '#ffc107', '#dc3545'],
-      borderWidth: 0
+      borderColor: ['#198754', '#ffc107', '#dc3545'],
+      borderWidth: 1
     }]
   };
 
-  // Users by role (bar)
+  // Users by role
   public roleChartType: 'bar' = 'bar';
   public roleChartData: ChartData<'bar'> = {
     labels: [],
@@ -70,55 +72,55 @@ export class SuperAdminComponent implements OnInit {
       data: [],
       label: 'Users',
       backgroundColor: '#0d6efd',
-      borderRadius: 6,
-      maxBarThickness: 48
+      borderColor: '#0d6efd',
+      borderWidth: 1
     }]
   };
 
-  // Top labs by users (horizontal bar)
+  // Top labs by users
   public topLabsChartType: 'bar' = 'bar';
   public topLabsChartData: ChartData<'bar'> = {
     labels: [],
     datasets: [{
       data: [],
       label: 'Users',
-      backgroundColor: '#6f42c1',
-      borderRadius: 6,
-      maxBarThickness: 28
+      backgroundColor: '#0d6efd',
+      borderColor: '#0d6efd',
+      borderWidth: 1
     }]
   };
 
-  // Active vs inactive users (doughnut)
-  public userActivityChartType: 'doughnut' = 'doughnut';
-  public userActivityChartData: ChartData<'doughnut'> = {
+  // Active vs inactive users
+  public userActivityChartType: 'bar' = 'bar';
+  public userActivityChartData: ChartData<'bar'> = {
     labels: ['Active', 'Inactive'],
     datasets: [{
       data: [0, 0],
-      backgroundColor: ['#20c997', '#adb5bd'],
-      borderWidth: 0
+      label: 'Users',
+      backgroundColor: ['#198754', '#6c757d'],
+      borderColor: ['#198754', '#6c757d'],
+      borderWidth: 1
     }]
   };
 
-  public doughnutOptions: ChartConfiguration<'doughnut'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '62%',
-    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } } }
-  };
-
-  public barOptions: ChartConfiguration<'bar'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-  };
-
-  public horizontalBarOptions: ChartConfiguration<'bar'>['options'] = {
+  // Shared horizontal-bar options (identical to dashboard charts)
+  public barChartOptions: ChartConfiguration['options'] = {
     indexAxis: 'y',
     responsive: true,
     maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    plugins: {
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        ticks: {
+          stepSize: 1
+        }
+      }
+    }
   };
 
   constructor(
