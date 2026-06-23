@@ -23,6 +23,32 @@ exports.getStats = async (req, res) => {
       WHERE role <> 'super_admin'
     `);
 
+    const [usersByRole] = await db.query(`
+      SELECT role, COUNT(*) AS count
+      FROM users
+      WHERE role <> 'super_admin'
+      GROUP BY role
+      ORDER BY count DESC
+    `);
+
+    const [topLabs] = await db.query(`
+      SELECT l.id, l.name, COUNT(u.id) AS user_count
+      FROM labs l
+      LEFT JOIN users u ON u.lab_id = l.id AND u.role <> 'super_admin'
+      GROUP BY l.id, l.name
+      ORDER BY user_count DESC, l.name ASC
+      LIMIT 6
+    `);
+
+    // Platform-wide totals across every lab.
+    const [[patientCount]] = await db.query(`SELECT COUNT(*) AS c FROM patients WHERE is_active = TRUE`);
+    const [[doctorCount]]  = await db.query(`SELECT COUNT(*) AS c FROM doctors WHERE is_active = TRUE`);
+    const [[testCount]]    = await db.query(`SELECT COUNT(*) AS c FROM tests WHERE is_active = TRUE`);
+    const [[orderCount]]   = await db.query(`SELECT COUNT(*) AS c FROM patient_test_orders`);
+
+    const totalUsers = Number(userStats.total_users) || 0;
+    const activeUsers = Number(userStats.active_users) || 0;
+
     res.json({
       labs: {
         total: Number(labStats.total_labs) || 0,
@@ -31,8 +57,17 @@ exports.getStats = async (req, res) => {
         rejected: Number(labStats.rejected_labs) || 0
       },
       users: {
-        total: Number(userStats.total_users) || 0,
-        active: Number(userStats.active_users) || 0
+        total: totalUsers,
+        active: activeUsers,
+        inactive: totalUsers - activeUsers,
+        byRole: usersByRole.map(r => ({ role: r.role, count: Number(r.count) || 0 }))
+      },
+      topLabs: topLabs.map(l => ({ id: l.id, name: l.name, user_count: Number(l.user_count) || 0 })),
+      totals: {
+        patients: Number(patientCount.c) || 0,
+        doctors: Number(doctorCount.c) || 0,
+        tests: Number(testCount.c) || 0,
+        orders: Number(orderCount.c) || 0
       }
     });
   } catch (error) {

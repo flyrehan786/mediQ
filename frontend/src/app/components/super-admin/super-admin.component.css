@@ -1,36 +1,214 @@
-.stat-card {
-  border-left: 4px solid #8B0000;
+:host {
+  --sa-bg: #f4f5fb;
+  --sa-sidebar: #1f1147;
+  --sa-sidebar-2: #2a1a5e;
+  --sa-accent: #8B0000;
+  --sa-text-muted: #6b7280;
+  display: block;
 }
 
-.nav-tabs .nav-link {
-  color: #555;
-  cursor: pointer;
-}
-
-.nav-tabs .nav-link.active {
-  color: #8B0000;
-  font-weight: 600;
-}
-
-.modal-backdrop-custom {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+/* ===== Shell layout ===== */
+.sa-shell {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 5vh;
-  z-index: 1050;
-  overflow-y: auto;
+  min-height: 100vh;
+  background: var(--sa-bg);
 }
 
-.modal-dialog-custom {
-  width: 100%;
-  max-width: 720px;
+/* ===== Sidebar ===== */
+.sa-sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, var(--sa-sidebar) 0%, var(--sa-sidebar-2) 100%);
+  color: #cfc9e6;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  transition: width .22s ease;
 }
 
-.modal-dialog-custom .modal-content {
+.sa-brand {
+  padding: 22px 24px;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 1.6rem;
+  color: #fff;
+  letter-spacing: .5px;
+}
+.sa-logo-mini { display: none; }
+
+.sa-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  flex: 1;
+}
+
+.sa-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  color: #b9b2d6;
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
+  position: relative;
+  transition: background .15s ease, color .15s ease;
+  white-space: nowrap;
+}
+.sa-nav-item i { font-size: 1.1rem; width: 20px; text-align: center; }
+.sa-nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+.sa-nav-item.active {
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  box-shadow: inset 3px 0 0 #ff6b9d;
+}
+
+.sa-nav-badge {
+  margin-left: auto;
+  background: #ffc107;
+  color: #1f1147;
+  font-size: .72rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.sa-sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+
+/* Collapsed state */
+.sa-shell.collapsed .sa-sidebar { width: 76px; }
+.sa-shell.collapsed .sa-nav-text,
+.sa-shell.collapsed .sa-logo { display: none; }
+.sa-shell.collapsed .sa-logo-mini { display: inline; }
+.sa-shell.collapsed .sa-brand { text-align: center; padding: 22px 0; }
+.sa-shell.collapsed .sa-nav-item { justify-content: center; }
+.sa-shell.collapsed .sa-nav-badge {
+  position: absolute; top: 6px; right: 10px; margin: 0; padding: 0 5px;
+}
+
+/* ===== Main ===== */
+.sa-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.sa-topbar {
   background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid #e9eaf2;
+  padding: 14px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.sa-burger {
+  border: none; background: #f1f1f7; width: 40px; height: 40px; border-radius: 10px;
+  font-size: 1.2rem; color: #444; cursor: pointer;
+}
+.sa-burger:hover { background: #e7e7f1; }
+
+.sa-user {
+  display: flex; align-items: center; gap: 10px;
+  color: #333; text-decoration: none; font-weight: 600;
+}
+.sa-avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: linear-gradient(135deg, #8B0000, #c2185b);
+  color: #fff; display: grid; place-items: center; font-weight: 700;
+  text-transform: uppercase;
+}
+
+.sa-content { padding: 26px; }
+
+/* ===== KPI cards ===== */
+.sa-kpi {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 4px 18px rgba(31,17,71,.06);
+  height: 100%;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.sa-kpi:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(31,17,71,.12); }
+.sa-kpi-icon {
+  width: 54px; height: 54px; border-radius: 14px;
+  display: grid; place-items: center; font-size: 1.5rem;
+}
+.sa-kpi-value { font-size: 1.7rem; font-weight: 700; line-height: 1; color: #20153f; }
+.sa-kpi-label { color: var(--sa-text-muted); font-size: .85rem; margin-top: 4px; }
+
+.bg-primary-soft { background: #e7efff; color: #0d6efd; }
+.bg-warning-soft { background: #fff4d6; color: #d39e00; }
+.bg-success-soft { background: #def7ec; color: #198754; }
+.bg-info-soft   { background: #d9f3f7; color: #0aa2c0; }
+
+/* ===== Mini stats ===== */
+.sa-mini-stat {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 3px 12px rgba(31,17,71,.05);
+  height: 100%;
+}
+.sa-mini-stat i { font-size: 1.5rem; }
+.sa-mini-stat strong { display: block; font-size: 1.25rem; color: #20153f; line-height: 1; }
+.sa-mini-stat span { color: var(--sa-text-muted); font-size: .8rem; }
+.text-purple { color: #6f42c1 !important; }
+
+/* ===== Cards / charts ===== */
+.sa-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 4px 18px rgba(31,17,71,.06);
+}
+.sa-card-head {
+  font-weight: 600;
+  color: #20153f;
+  margin-bottom: 14px;
+}
+.sa-chart-wrap { position: relative; height: 270px; }
+
+.sa-card .table thead th {
+  border-top: none;
+  color: var(--sa-text-muted);
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+/* ===== Modal ===== */
+.modal-backdrop-custom {
+  position: fixed; inset: 0;
+  background: rgba(20, 12, 45, .55);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding-top: 5vh; z-index: 1050; overflow-y: auto;
+}
+.modal-dialog-custom { width: 100%; max-width: 720px; }
+.modal-dialog-custom .modal-content {
+  background: #fff; border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .sa-sidebar { width: 76px; }
+  .sa-nav-text, .sa-logo { display: none; }
+  .sa-logo-mini { display: inline; }
+  .sa-brand { text-align: center; padding: 22px 0; }
+  .sa-nav-item { justify-content: center; }
+  .sa-content { padding: 16px; }
 }

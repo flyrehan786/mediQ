@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 
@@ -9,9 +10,11 @@ import { AuthService } from '../../services/auth.service';
 })
 export class SuperAdminComponent implements OnInit {
   currentUser: any;
-  activeTab: 'labs' | 'users' = 'labs';
+  activeView: 'dashboard' | 'labs' | 'users' = 'dashboard';
+  sidebarCollapsed = false;
 
-  stats: any = { labs: {}, users: {} };
+  stats: any = { labs: {}, users: {}, totals: {}, topLabs: [] };
+  statsLoading = false;
 
   // Labs
   labs: any[] = [];
@@ -47,6 +50,77 @@ export class SuperAdminComponent implements OnInit {
   message = '';
   messageType: 'success' | 'danger' = 'success';
 
+  // ---------------- Charts ----------------
+  // Labs by status (doughnut)
+  public labStatusChartType: ChartType = 'doughnut';
+  public labStatusChartData: ChartData<'doughnut'> = {
+    labels: ['Approved', 'Pending', 'Rejected'],
+    datasets: [{
+      data: [0, 0, 0],
+      backgroundColor: ['#198754', '#ffc107', '#dc3545'],
+      borderWidth: 0
+    }]
+  };
+
+  // Users by role (bar)
+  public roleChartType: ChartType = 'bar';
+  public roleChartData: ChartData<'bar'> = {
+    labels: [],
+    datasets: [{
+      data: [],
+      label: 'Users',
+      backgroundColor: '#0d6efd',
+      borderRadius: 6,
+      maxBarThickness: 48
+    }]
+  };
+
+  // Top labs by users (horizontal bar)
+  public topLabsChartType: ChartType = 'bar';
+  public topLabsChartData: ChartData<'bar'> = {
+    labels: [],
+    datasets: [{
+      data: [],
+      label: 'Users',
+      backgroundColor: '#6f42c1',
+      borderRadius: 6,
+      maxBarThickness: 28
+    }]
+  };
+
+  // Active vs inactive users (doughnut)
+  public userActivityChartType: ChartType = 'doughnut';
+  public userActivityChartData: ChartData<'doughnut'> = {
+    labels: ['Active', 'Inactive'],
+    datasets: [{
+      data: [0, 0],
+      backgroundColor: ['#20c997', '#adb5bd'],
+      borderWidth: 0
+    }]
+  };
+
+  public doughnutOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } } }
+  };
+
+  public barOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  };
+
+  public horizontalBarOptions: ChartConfiguration<'bar'>['options'] = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  };
+
   constructor(
     private api: ApiService,
     public authService: AuthService
@@ -55,7 +129,6 @@ export class SuperAdminComponent implements OnInit {
   ngOnInit(): void {
     this.currentUser = this.authService.currentUserValue;
     this.loadStats();
-    this.loadLabs();
     this.loadLabOptions();
   }
 
@@ -72,19 +145,68 @@ export class SuperAdminComponent implements OnInit {
     };
   }
 
-  setTab(tab: 'labs' | 'users') {
-    this.activeTab = tab;
-    if (tab === 'users' && this.users.length === 0) {
+  setView(view: 'dashboard' | 'labs' | 'users') {
+    this.activeView = view;
+    if (view === 'labs' && this.labs.length === 0) {
+      this.loadLabs();
+    }
+    if (view === 'users' && this.users.length === 0) {
       this.loadUsers();
     }
   }
 
+  toggleSidebar() {
+    this.sidebarCollapsed = !this.sidebarCollapsed;
+  }
+
   // ----- Stats -----
   loadStats() {
+    this.statsLoading = true;
     this.api.getAdminStats().subscribe({
-      next: (res) => this.stats = res,
-      error: () => { }
+      next: (res) => {
+        this.stats = res;
+        this.buildCharts(res);
+        this.statsLoading = false;
+      },
+      error: () => { this.statsLoading = false; }
     });
+  }
+
+  buildCharts(res: any) {
+    const labs = res.labs || {};
+    this.labStatusChartData = {
+      ...this.labStatusChartData,
+      datasets: [{
+        ...this.labStatusChartData.datasets[0],
+        data: [labs.approved || 0, labs.pending || 0, labs.rejected || 0]
+      }]
+    };
+
+    const byRole = res.users?.byRole || [];
+    const roleLabelMap: any = {
+      admin: 'Admin',
+      lab_technician: 'Lab Tech',
+      receptionist: 'Receptionist',
+      doctor: 'Doctor'
+    };
+    this.roleChartData = {
+      labels: byRole.map((r: any) => roleLabelMap[r.role] || r.role),
+      datasets: [{ ...this.roleChartData.datasets[0], data: byRole.map((r: any) => r.count) }]
+    };
+
+    const topLabs = res.topLabs || [];
+    this.topLabsChartData = {
+      labels: topLabs.map((l: any) => l.name),
+      datasets: [{ ...this.topLabsChartData.datasets[0], data: topLabs.map((l: any) => l.user_count) }]
+    };
+
+    this.userActivityChartData = {
+      ...this.userActivityChartData,
+      datasets: [{
+        ...this.userActivityChartData.datasets[0],
+        data: [res.users?.active || 0, res.users?.inactive || 0]
+      }]
+    };
   }
 
   // ----- Labs -----
@@ -243,6 +365,7 @@ export class SuperAdminComponent implements OnInit {
       next: () => {
         this.notify('User status updated.', 'success');
         this.loadUsers();
+        this.loadStats();
       },
       error: (err) => this.notify(err.error?.error || 'Failed to update user', 'danger')
     });
