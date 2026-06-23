@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
+const emailService = require('../services/emailService');
 
 exports.login = async (req, res) => {
   try {
@@ -105,6 +106,17 @@ exports.registerLab = async (req, res) => {
 
     await connection.commit();
     res.status(201).json({ message: 'Lab and admin user created successfully' });
+
+    // Best-effort welcome email — never block or fail the registration on email errors.
+    (async () => {
+      try {
+        if (email) {
+          await emailService.sendWelcomeEmail(email, name, username);
+        }
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError.message);
+      }
+    })();
   } catch (error) {
     await connection.rollback();
     res.status(500).json({ error: error.message });
