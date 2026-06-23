@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
+import { ChartConfiguration, ChartData } from 'chart.js';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 
@@ -52,7 +52,7 @@ export class SuperAdminComponent implements OnInit {
 
   // ---------------- Charts ----------------
   // Labs by status (doughnut)
-  public labStatusChartType: ChartType = 'doughnut';
+  public labStatusChartType: 'doughnut' = 'doughnut';
   public labStatusChartData: ChartData<'doughnut'> = {
     labels: ['Approved', 'Pending', 'Rejected'],
     datasets: [{
@@ -63,7 +63,7 @@ export class SuperAdminComponent implements OnInit {
   };
 
   // Users by role (bar)
-  public roleChartType: ChartType = 'bar';
+  public roleChartType: 'bar' = 'bar';
   public roleChartData: ChartData<'bar'> = {
     labels: [],
     datasets: [{
@@ -76,7 +76,7 @@ export class SuperAdminComponent implements OnInit {
   };
 
   // Top labs by users (horizontal bar)
-  public topLabsChartType: ChartType = 'bar';
+  public topLabsChartType: 'bar' = 'bar';
   public topLabsChartData: ChartData<'bar'> = {
     labels: [],
     datasets: [{
@@ -89,7 +89,7 @@ export class SuperAdminComponent implements OnInit {
   };
 
   // Active vs inactive users (doughnut)
-  public userActivityChartType: ChartType = 'doughnut';
+  public userActivityChartType: 'doughnut' = 'doughnut';
   public userActivityChartData: ChartData<'doughnut'> = {
     labels: ['Active', 'Inactive'],
     datasets: [{
