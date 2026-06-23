@@ -1,0 +1,152 @@
+<div class="fade-in">
+  <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h2 class="mb-0">Payments</h2>
+      <p class="text-muted mb-0">All payment transactions received</p>
+    </div>
+    <div class="page-toolbar">
+      <input type="text" class="form-control form-control-sm toolbar-search" placeholder="Search order #, patient, txn ID..."
+             [(ngModel)]="searchTerm" (keyup)="onFilterChange()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="From Date" [(ngModel)]="dateFrom" (change)="onFilterChange()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="To Date" [(ngModel)]="dateTo" (change)="onFilterChange()">
+      <select class="form-select form-select-sm toolbar-select" [(ngModel)]="methodFilter" (change)="onFilterChange()">
+        <option value="">All Methods</option>
+        <option value="cash">Cash</option>
+        <option value="card">Card</option>
+        <option value="upi">UPI</option>
+        <option value="bank_transfer">Bank Transfer</option>
+        <option value="insurance">Insurance</option>
+      </select>
+      <button class="btn btn-sm btn-outline-secondary" (click)="resetFilters()" title="Reset filters">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-center">
+          <h6 class="text-muted mb-0">Total Received</h6>
+          <h3 class="mb-0 text-success">Rs.{{ summary.totalAmount | number:'1.0-2' }}</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-center">
+          <h6 class="text-muted mb-0">Transactions</h6>
+          <h3 class="mb-0 text-primary">{{ summary.totalCount | number }}</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-center">
+          <h6 class="text-muted mb-0">Cash</h6>
+          <h3 class="mb-0 text-success">Rs.{{ summary.cash | number:'1.0-2' }}</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-center">
+          <h6 class="text-muted mb-0">Card</h6>
+          <h3 class="mb-0 text-info">Rs.{{ summary.card | number:'1.0-2' }}</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-center">
+          <h6 class="text-muted mb-0">UPI</h6>
+          <h3 class="mb-0 text-warning">Rs.{{ summary.upi | number:'1.0-2' }}</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-center">
+          <h6 class="text-muted mb-0">Bank / Ins.</h6>
+          <h3 class="mb-0 text-secondary">Rs.{{ (summary.bank_transfer + summary.insurance) | number:'1.0-2' }}</h3>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+
+      <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+      </div>
+
+      <div *ngIf="!loading" class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Order #</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th class="text-end">Amount</th>
+              <th>Method</th>
+              <th>Transaction ID</th>
+              <th>Received By</th>
+              <th>Order Status</th>
+              <th>Notes</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let pay of payments">
+              <td class="text-nowrap">{{ pay.payment_date | date:'medium' }}</td>
+              <td><strong>{{ pay.order_number }}</strong></td>
+              <td>
+                {{ pay.patient_name }}
+                <div class="text-muted small" *ngIf="pay.patient_code">{{ pay.patient_code }}</div>
+              </td>
+              <td>{{ pay.doctor_name || 'N/A' }}</td>
+              <td class="text-end fw-semibold text-success">Rs.{{ pay.amount | number:'1.0-2' }}</td>
+              <td>
+                <span class="badge" [ngClass]="getMethodBadgeClass(pay.payment_method)">
+                  {{ getMethodLabel(pay.payment_method) }}
+                </span>
+              </td>
+              <td class="text-muted">{{ pay.transaction_id || '—' }}</td>
+              <td>{{ pay.received_by_name || '—' }}</td>
+              <td>
+                <span class="badge" [ngClass]="getPaymentBadgeClass(pay.order_payment_status)">
+                  {{ getMethodLabel(pay.order_payment_status) }}
+                </span>
+              </td>
+              <td class="text-muted small">{{ pay.notes || '—' }}</td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-primary" [routerLink]="['/orders', pay.order_id]" title="View order">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!loading && payments.length === 0">
+              <td colspan="11" class="text-center text-muted py-4">No payments found</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="d-flex justify-content-end align-items-center gap-3 mt-3" *ngIf="!loading && totalItems > 0">
+        <button class="btn btn-outline-secondary" (click)="previousPage()" [disabled]="currentPage === 1">
+          Previous
+        </button>
+        <span class="text-muted">
+          Page {{ currentPage }} of {{ totalPages }}
+        </span>
+        <button class="btn btn-outline-secondary" (click)="nextPage()" [disabled]="currentPage === totalPages">
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

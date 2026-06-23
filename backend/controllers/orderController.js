@@ -175,10 +175,8 @@ exports.createOrder = async (req, res) => {
 };
 
 exports.updateOrderStatus = async (req, res) => {
-  console.log('update-order-status');
   try {
     const { status } = req.body;
-    console.log('status = ' + status);
     const labId = req.lab_id;
     let query = 'UPDATE patient_test_orders SET status = ? WHERE id = ?';
     const params = [status, req.params.id];
@@ -194,31 +192,36 @@ exports.updateOrderStatus = async (req, res) => {
       return res.status(404).json({ error: 'Order not found or you do not have permission to update it.' });
     }
 
-    if (status.toUpperCase() === 'COMPLETED') {
-      console.log('called----------------');
-      // Fetch order details for email
-      let orderDetailsQuery = `SELECT o.order_number, p.email, p.name as patient_name
-                               FROM patient_test_orders o
-                               JOIN patients p ON o.patient_id = p.id
-                               WHERE o.id = ?`;
-      const orderDetailsParams = [req.params.id];
-
-      if (labId) {
-        orderDetailsQuery += ' AND o.lab_id = ?';
-        orderDetailsParams.push(labId);
-      }
-
-      const [orderDetails] = await db.query(orderDetailsQuery, orderDetailsParams);
-
-      if (orderDetails.length > 0) {
-        const order = orderDetails[0];
-        const reportUrl = `${process.env.FRONTEND_URL}/orders/${req.params.id}`;
-        await emailService.sendReportEmail(order.email, order.patient_name, order.order_number, reportUrl);
-      }
-    }
-    console.log('outside of if statement.');
-
+    // Respond immediately so the UI updates without waiting on email delivery.
     res.json({ message: 'Order status updated successfully' });
+
+    // Best-effort report email on completion; must never block or fail the request.
+    if (status.toUpperCase() === 'COMPLETED') {
+      (async () => {
+        try {
+          let orderDetailsQuery = `SELECT o.order_number, p.email, p.name as patient_name
+                                   FROM patient_test_orders o
+                                   JOIN patients p ON o.patient_id = p.id
+                                   WHERE o.id = ?`;
+          const orderDetailsParams = [req.params.id];
+
+          if (labId) {
+            orderDetailsQuery += ' AND o.lab_id = ?';
+            orderDetailsParams.push(labId);
+          }
+
+          const [orderDetails] = await db.query(orderDetailsQuery, orderDetailsParams);
+
+          if (orderDetails.length > 0 && orderDetails[0].email) {
+            const order = orderDetails[0];
+            const reportUrl = `${process.env.FRONTEND_URL}/orders/${req.params.id}`;
+            await emailService.sendReportEmail(order.email, order.patient_name, order.order_number, reportUrl);
+          }
+        } catch (emailError) {
+          console.error('Failed to send report email:', emailError.message);
+        }
+      })();
+    }
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -276,5 +279,90 @@ exports.addPayment = async (req, res) => {
     res.status(500).json({ error: error.message });
   } finally {
     connection.release();
+  }
+};
+
+exports.getAllPayments = async (req, res) => {
+  try {
+    const { search, payment_method, dateFrom, dateTo, page = 1, limit = 10 } = req.query;
+    const labId = req.query.lab_id || req.lab_id;
+    const offset = (page - 1) * limit;
+
+    const baseQuery = `FROM payments pay
+                       LEFT JOIN patient_test_orders o ON pay.order_id = o.id
+                       LEFT JOIN patients p ON o.patient_id = p.id
+                       LEFT JOIN doctors d ON o.doctor_id = d.id
+                       LEFT JOIN labs l ON o.lab_id = l.id
+                       LEFT JOIN users u ON pay.received_by = u.id`;
+    let whereClause = ' WHERE 1=1';
+    const params = [];
+
+    if (labId) {
+      whereClause += ' AND o.lab_id = ?';
+      params.push(labId);
+    }
+    if (payment_method) {
+      whereClause += ' AND pay.payment_method = ?';
+      params.push(payment_method);
+    }
+    if (search) {
+      whereClause += ' AND (o.order_number LIKE ? OR p.name LIKE ? OR p.patient_code LIKE ? OR pay.transaction_id LIKE ?)';
+      const term = `%${search}%`;
+      params.push(term, term, term, term);
+    }
+    if (dateFrom) {
+      whereClause += ' AND DATE(pay.payment_date) >= ?';
+      params.push(dateFrom);
+    }
+    if (dateTo) {
+      whereClause += ' AND DATE(pay.payment_date) <= ?';
+      params.push(dateTo);
+    }
+
+    // Aggregate summary across the whole filtered set (not just the page)
+    const [summaryRows] = await db.query(
+      `SELECT COUNT(*) as total_count, COALESCE(SUM(pay.amount), 0) as total_amount,
+              COALESCE(SUM(CASE WHEN pay.payment_method = 'cash' THEN pay.amount ELSE 0 END), 0) as cash_amount,
+              COALESCE(SUM(CASE WHEN pay.payment_method = 'card' THEN pay.amount ELSE 0 END), 0) as card_amount,
+              COALESCE(SUM(CASE WHEN pay.payment_method = 'upi' THEN pay.amount ELSE 0 END), 0) as upi_amount,
+              COALESCE(SUM(CASE WHEN pay.payment_method = 'bank_transfer' THEN pay.amount ELSE 0 END), 0) as bank_transfer_amount,
+              COALESCE(SUM(CASE WHEN pay.payment_method = 'insurance' THEN pay.amount ELSE 0 END), 0) as insurance_amount
+       ${baseQuery} ${whereClause}`,
+      params
+    );
+
+    const total = summaryRows[0].total_count;
+
+    const dataQuery = `SELECT pay.id, pay.order_id, pay.amount, pay.payment_method, pay.payment_date,
+                              pay.transaction_id, pay.notes,
+                              o.order_number, o.total_amount as order_total, o.discount as order_discount,
+                              o.paid_amount as order_paid, o.payment_status as order_payment_status,
+                              p.name as patient_name, p.patient_code,
+                              d.name as doctor_name,
+                              l.name as lab_name,
+                              u.full_name as received_by_name
+                       ${baseQuery} ${whereClause}
+                       ORDER BY pay.payment_date DESC LIMIT ? OFFSET ?`;
+    const dataParams = [...params, parseInt(limit), parseInt(offset)];
+
+    const [payments] = await db.query(dataQuery, dataParams);
+
+    res.json({
+      data: payments,
+      total,
+      page: parseInt(page),
+      limit: parseInt(limit),
+      summary: {
+        totalAmount: summaryRows[0].total_amount,
+        totalCount: summaryRows[0].total_count,
+        cash: summaryRows[0].cash_amount,
+        card: summaryRows[0].card_amount,
+        upi: summaryRows[0].upi_amount,
+        bank_transfer: summaryRows[0].bank_transfer_amount,
+        insurance: summaryRows[0].insurance_amount
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 };

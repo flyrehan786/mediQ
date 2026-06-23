@@ -100,6 +100,7 @@ router.get('/orders', auth, orderController.getAllOrders);
 router.get('/orders/:id', auth, orderController.getOrderById);
 router.post('/orders', auth, orderController.createOrder);
 router.put('/orders/:id/status', auth, orderController.updateOrderStatus);
+router.get('/payments', auth, orderController.getAllPayments);
 router.post('/payments', auth, orderController.addPayment);
 
 // Result routes
@@ -168,5 +169,7 @@ router.delete('/admin/tests/:id', auth, superAdminOnly, testController.deleteTes
 router.get('/admin/orders', auth, superAdminOnly, orderController.getAllOrders);
 router.get('/admin/orders/:id', auth, superAdminOnly, orderController.getOrderById);
 router.put('/admin/orders/:id/status', auth, superAdminOnly, orderController.updateOrderStatus);
+
+router.get('/admin/payments', auth, superAdminOnly, orderController.getAllPayments);
 
 module.exports = router;

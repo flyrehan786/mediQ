@@ -98,3 +98,45 @@
 .searchable-dropdown.open .bi-chevron-down {
   transform: rotate(180deg);
 }
+
+/* Dark theme */
+:host-context([data-bs-theme="dark"]) .selected-item {
+  background-color: #1e1e1e;
+  border-color: #343a40;
+  color: #e9ecef;
+}
+
+:host-context([data-bs-theme="dark"]) .selected-item:hover {
+  border-color: #6d5efc;
+}
+
+:host-context([data-bs-theme="dark"]) .dropdown-menu {
+  background-color: #1e1e1e;
+  color: #e9ecef;
+  border-color: #343a40;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.5);
+}
+
+:host-context([data-bs-theme="dark"]) .search-box {
+  background-color: #242424;
+  border-bottom-color: #343a40;
+}
+
+:host-context([data-bs-theme="dark"]) .dropdown-item {
+  color: #e9ecef;
+}
+
+:host-context([data-bs-theme="dark"]) .dropdown-item:hover,
+:host-context([data-bs-theme="dark"]) .dropdown-item:focus {
+  color: #fff;
+  background-color: #2d2d2d;
+}
+
+:host-context([data-bs-theme="dark"]) .dropdown-item.disabled,
+:host-context([data-bs-theme="dark"]) .dropdown-item:disabled {
+  color: #6c757d;
+}
+
+:host-context([data-bs-theme="dark"]) .text-muted {
+  color: #9aa3b2 !important;
+}

@@ -14,7 +14,7 @@ declare var bootstrap: any;
 })
 export class SuperAdminComponent implements OnInit {
   currentUser: any;
-  activeView: 'dashboard' | 'labs' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders' = 'dashboard';
+  activeView: 'dashboard' | 'labs' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders' | 'payments' = 'dashboard';
   sidebarCollapsed = false;
 
   stats: any = { labs: {}, users: {}, totals: {}, topLabs: [] };
@@ -105,6 +105,19 @@ export class SuperAdminComponent implements OnInit {
   orderModalError = '';
   savingOrder = false;
   orderStatusOptions = ['pending', 'sample_collected', 'in_progress', 'completed', 'cancelled'];
+
+  // Payments (cross-lab)
+  payments: any[] = [];
+  paymentsTotal = 0;
+  paymentsPage = 1;
+  paymentsLimit = 15;
+  paymentSearch = '';
+  paymentLabFilter = '';
+  paymentMethodFilter = '';
+  paymentDateFrom = '';
+  paymentDateTo = '';
+  paymentsLoading = false;
+  paymentsSummary: any = { totalAmount: 0, totalCount: 0, cash: 0, card: 0, upi: 0, bank_transfer: 0, insurance: 0 };
 
   roles = ['admin', 'lab_technician', 'receptionist', 'doctor'];
 
@@ -299,7 +312,7 @@ export class SuperAdminComponent implements OnInit {
     };
   }
 
-  setView(view: 'dashboard' | 'labs' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders') {
+  setView(view: 'dashboard' | 'labs' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders' | 'payments') {
     this.activeView = view;
     if (view === 'labs' && this.labs.length === 0) {
       this.loadLabs();
@@ -321,6 +334,9 @@ export class SuperAdminComponent implements OnInit {
     }
     if (view === 'orders' && this.orders.length === 0) {
       this.loadOrders();
+    }
+    if (view === 'payments' && this.payments.length === 0) {
+      this.loadPayments();
     }
   }
 
@@ -864,6 +880,41 @@ export class SuperAdminComponent implements OnInit {
       },
       error: (err) => { this.savingOrder = false; this.orderModalError = err.error?.error || 'Failed to update order'; }
     });
+  }
+
+  // =====================================================================
+  // Cross-lab Payments
+  // =====================================================================
+  loadPayments() {
+    this.paymentsLoading = true;
+    this.api.getAdminPayments({
+      search: this.paymentSearch,
+      lab_id: this.paymentLabFilter,
+      payment_method: this.paymentMethodFilter,
+      dateFrom: this.paymentDateFrom,
+      dateTo: this.paymentDateTo,
+      page: this.paymentsPage,
+      limit: this.paymentsLimit
+    }).subscribe({
+      next: (res) => {
+        this.payments = res.data || [];
+        this.paymentsTotal = res.total || 0;
+        if (res.summary) { this.paymentsSummary = res.summary; }
+        this.paymentsLoading = false;
+      },
+      error: () => { this.paymentsLoading = false; this.notify('Failed to load payments', 'danger'); }
+    });
+  }
+
+  searchPayments() { this.paymentsPage = 1; this.loadPayments(); }
+  get paymentsTotalPages() { return Math.max(1, Math.ceil(this.paymentsTotal / this.paymentsLimit)); }
+  changePaymentsPage(page: number) {
+    if (page < 1 || page > this.paymentsTotalPages) return;
+    this.paymentsPage = page; this.loadPayments();
+  }
+
+  paymentMethodLabel(method: string): string {
+    return method ? method.replace('_', ' ').toUpperCase() : '—';
   }
 
   logout() {

@@ -173,6 +173,16 @@ export class ApiService {
     return this.http.post(`${environment.apiUrl}/payments`, data);
   }
 
+  getPayments(params?: any): Observable<any> {
+    let httpParams = new HttpParams();
+    if (params) {
+      Object.keys(params).forEach(key => {
+        if (params[key]) httpParams = httpParams.set(key, params[key]);
+      });
+    }
+    return this.http.get(`${environment.apiUrl}/payments`, { params: httpParams });
+  }
+
   // Results
   addResult(data: any): Observable<any> {
     return this.http.post(`${environment.apiUrl}/results`, data);
@@ -355,5 +365,9 @@ export class ApiService {
   }
   updateAdminOrderStatus(id: number, data: any): Observable<any> {
     return this.http.put(`${environment.apiUrl}/admin/orders/${id}/status`, data);
+  }
+
+  getAdminPayments(params?: any): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/payments`, { params: this.toParams(params) });
   }
 }

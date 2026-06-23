@@ -190,7 +190,8 @@ body {
   border-color: #343a40;
 }
 
-[data-bs-theme="dark"] .card-header.bg-white {
+[data-bs-theme="dark"] .card-header.bg-white,
+[data-bs-theme="dark"] .card-footer.bg-white {
   background-color: #1e1e1e !important;
   border-color: #343a40;
 }
@@ -210,6 +211,10 @@ body {
   background-color: #2a2a2a;
   border-color: #343a40;
   color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .input-group-text.bg-white {
+  background-color: #2a2a2a !important;
 }
 
 [data-bs-theme="dark"] .table {

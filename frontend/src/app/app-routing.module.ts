@@ -9,6 +9,7 @@ import { TestsComponent } from './components/tests/tests.component';
 import { OrdersComponent } from './components/orders/orders.component';
 import { OrderDetailComponent } from './components/order-detail/order-detail.component';
 import { NewOrderComponent } from './components/new-order/new-order.component';
+import { PaymentsComponent } from './components/payments/payments.component';
 import { ReportsComponent } from './components/reports/reports.component';
 import { UsersComponent } from './components/users/users.component';
 import { AuthGuard } from './guards/auth.guard';
@@ -38,6 +39,7 @@ const routes: Routes = [
       { path: 'orders', component: OrdersComponent },
       { path: 'orders/new', component: NewOrderComponent },
       { path: 'orders/:id', component: OrderDetailComponent },
+      { path: 'payments', component: PaymentsComponent },
       { path: 'reports', component: ReportsComponent },
       { path: 'users', component: UsersComponent }
     ]
