@@ -47,7 +47,11 @@ export class LoginComponent implements OnInit {
     this.authService.login(this.f['username'].value, this.f['password'].value)
       .subscribe({
         next: () => {
-          this.router.navigate([this.returnUrl]);
+          if (this.authService.isSuperAdmin()) {
+            this.router.navigate(['/super-admin']);
+          } else {
+            this.router.navigate([this.returnUrl]);
+          }
         },
         error: (error) => {
           this.error = error.error?.error || 'Login failed. Please try again.';

@@ -1,6 +1,47 @@
 const express = require('express');
 const router = express.Router();
-const { auth, authorize } = require('../middleware/auth');
+const { auth, authorize, superAdminOnly } = require('../middleware/auth');
+const db = require('../config/database');
+const { version } = require('../package.json');
+
+// API status / health
+router.get('/', async (req, res) => {
+  let database = { connected: false };
+
+  try {
+    const [rows] = await db.query(
+      'SELECT 1 AS ok, NOW() AS serverTime, DATABASE() AS name'
+    );
+    database = {
+      connected: true,
+      name: rows[0].name,
+      serverTime: rows[0].serverTime
+    };
+  } catch (error) {
+    database = {
+      connected: false,
+      error: error.message
+    };
+  }
+
+  res.json({
+    status: database.connected ? 'OK' : 'DEGRADED',
+    message: 'Laboratory Management System API is running',
+    version,
+    environment: process.env.NODE_ENV || 'development',
+    uptimeSeconds: Math.floor(process.uptime()),
+    database,
+    endpoints: {
+      login: '/api/auth/login',
+      patients: '/api/patients',
+      doctors: '/api/doctors',
+      tests: '/api/tests',
+      orders: '/api/orders',
+      dashboard: '/api/dashboard/stats'
+    },
+    timestamp: new Date().toISOString()
+  });
+});
 
 // Controllers
 const authController = require('../controllers/authController');
@@ -13,6 +54,7 @@ const resultController = require('../controllers/resultController');
 const dashboardController = require('../controllers/dashboardController');
 const userController = require('../controllers/userController');
 const labController = require('../controllers/labController');
+const superAdminController = require('../controllers/superAdminController');
 
 // Auth routes
 router.post('/auth/register-lab', authController.registerLab);
@@ -73,9 +115,24 @@ router.put('/users/:id', auth, authorize('admin'), userController.updateUser);
 router.delete('/users/:id', auth, authorize('admin'), userController.deleteUser);
 
 // Lab routes
-router.get('/labs', auth, authorize('super'), labController.getAllLabs);
+router.get('/labs', auth, authorize('admin'), labController.getAllLabs);
 router.delete('/users/:id/permanent', auth, authorize('admin'), userController.permanentDeleteUser);
 router.patch('/users/:id/toggle-status', auth, authorize('admin'), userController.toggleUserStatus);
 router.post('/users/:id/change-password', auth, userController.changePassword);
+
+// =====================================================================
+// Platform super admin routes (super_admin only)
+// =====================================================================
+router.get('/admin/stats', auth, superAdminOnly, superAdminController.getStats);
+
+router.get('/admin/labs', auth, superAdminOnly, superAdminController.getAllLabs);
+router.get('/admin/labs/:id', auth, superAdminOnly, superAdminController.getLabById);
+router.patch('/admin/labs/:id/status', auth, superAdminOnly, superAdminController.updateLabStatus);
+
+router.get('/admin/users', auth, superAdminOnly, superAdminController.getAllUsers);
+router.post('/admin/users', auth, superAdminOnly, superAdminController.createUser);
+router.put('/admin/users/:id', auth, superAdminOnly, superAdminController.updateUser);
+router.patch('/admin/users/:id/toggle-status', auth, superAdminOnly, superAdminController.toggleUserStatus);
+router.delete('/admin/users/:id', auth, superAdminOnly, superAdminController.deleteUser);
 
 module.exports = router;

@@ -10,6 +10,11 @@ export class AuthGuard implements CanActivate {
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot) {
     if (this.authService.isAuthenticated()) {
+      // Super users have a dedicated platform area, not the lab workspace.
+      if (this.authService.isSuperAdmin()) {
+        this.router.navigate(['/super-admin']);
+        return false;
+      }
       return true;
     }
 

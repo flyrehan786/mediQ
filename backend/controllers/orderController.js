@@ -230,13 +230,7 @@ exports.addPayment = async (req, res) => {
 
     const { order_id, amount, payment_method, transaction_id, notes } = req.body;
 
-    // Insert payment
-    await connection.query(
-      'INSERT INTO payments (order_id, amount, payment_method, transaction_id, notes, received_by) VALUES (?, ?, ?, ?, ?, ?)',
-      [order_id, amount, payment_method, transaction_id, notes, req.user.id]
-    );
-
-    // Update order payment status
+    // Validate the order (and lab ownership) before inserting any payment.
     let orderQuery = 'SELECT total_amount, discount, paid_amount FROM patient_test_orders WHERE id = ?';
     const orderParams = [order_id];
 
@@ -248,8 +242,15 @@ exports.addPayment = async (req, res) => {
     const [order] = await connection.query(orderQuery, orderParams);
 
     if (order.length === 0) {
+      await connection.rollback();
       return res.status(404).json({ error: 'Order not found or you do not have permission to access it.' });
     }
+
+    // Insert payment
+    await connection.query(
+      'INSERT INTO payments (order_id, amount, payment_method, transaction_id, notes, received_by) VALUES (?, ?, ?, ?, ?, ?)',
+      [order_id, amount, payment_method, transaction_id, notes, req.user.id]
+    );
 
     const newPaidAmount = parseFloat(order[0].paid_amount) + parseFloat(amount);
     const finalAmount = parseFloat(order[0].total_amount) - parseFloat(order[0].discount);

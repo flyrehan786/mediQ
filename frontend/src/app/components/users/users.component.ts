@@ -59,7 +59,12 @@ export class UsersComponent implements OnInit {
 
   loadUsers() {
     this.loading = true;
-    const params: any = {};
+    const params: any = {
+      // Client-side filtering/pagination is used below, so fetch the full set
+      // for this lab instead of the backend's default first 10 rows.
+      page: 1,
+      limit: 1000
+    };
     
     if (this.dateFrom) {
       params.dateFrom = this.dateFrom;

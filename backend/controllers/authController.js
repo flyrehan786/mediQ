@@ -24,6 +24,42 @@ exports.login = async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    // Platform super user logs in without being tied to a lab.
+    if (user.role === 'super_admin') {
+      const token = jwt.sign(
+        { id: user.id, username: user.username, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRE }
+      );
+
+      return res.json({
+        token,
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          role: user.role,
+          full_name: user.full_name,
+          lab_id: null
+        }
+      });
+    }
+
+    if (!user.lab_id) {
+      return res.status(403).json({
+        error: 'Your account is not linked to a laboratory. Please contact your administrator.'
+      });
+    }
+
+    // Block access until the lab has been approved by the platform super user.
+    const [labs] = await db.query('SELECT status FROM labs WHERE id = ?', [user.lab_id]);
+    if (labs.length && labs[0].status && labs[0].status !== 'approved') {
+      const message = labs[0].status === 'rejected'
+        ? 'Your laboratory registration has been rejected. Please contact support.'
+        : 'Your laboratory is awaiting approval. Please contact your administrator.';
+      return res.status(403).json({ error: message });
+    }
+
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role, lab_id: user.lab_id },
       process.env.JWT_SECRET,
@@ -37,7 +73,8 @@ exports.login = async (req, res) => {
         username: user.username,
         email: user.email,
         role: user.role,
-        full_name: user.full_name
+        full_name: user.full_name,
+        lab_id: user.lab_id
       }
     });
   } catch (error) {
@@ -52,10 +89,10 @@ exports.registerLab = async (req, res) => {
 
     const { name, username, email, password, phone, address, registration_number } = req.body;
 
-    // 1. Create the lab
+    // 1. Create the lab (pending approval by the platform super user)
     const [labResult] = await connection.query(
-      'INSERT INTO labs (name, email, phone, address, registration_number) VALUES (?, ?, ?, ?, ?)',
-      [name, email, phone, address, registration_number]
+      'INSERT INTO labs (name, email, phone, address, registration_number, status) VALUES (?, ?, ?, ?, ?, ?)',
+      [name, email, phone, address, registration_number, 'pending']
     );
     const labId = labResult.insertId;
 
@@ -68,7 +105,6 @@ exports.registerLab = async (req, res) => {
 
     await connection.commit();
     res.status(201).json({ message: 'Lab and admin user created successfully' });
-
   } catch (error) {
     await connection.rollback();
     res.status(500).json({ error: error.message });

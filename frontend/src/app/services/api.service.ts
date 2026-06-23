@@ -224,4 +224,57 @@ export class ApiService {
   changePassword(id: number, data: any): Observable<any> {
     return this.http.post(`${environment.apiUrl}/users/${id}/change-password`, data);
   }
+
+  // Platform Super Admin
+  getAdminStats(): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/stats`);
+  }
+
+  getAdminLabs(params?: any): Observable<any> {
+    let httpParams = new HttpParams();
+    if (params) {
+      Object.keys(params).forEach(key => {
+        if (params[key] !== undefined && params[key] !== null && params[key] !== '') {
+          httpParams = httpParams.set(key, params[key]);
+        }
+      });
+    }
+    return this.http.get(`${environment.apiUrl}/admin/labs`, { params: httpParams });
+  }
+
+  getAdminLab(id: number): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/labs/${id}`);
+  }
+
+  updateLabStatus(id: number, status: string): Observable<any> {
+    return this.http.patch(`${environment.apiUrl}/admin/labs/${id}/status`, { status });
+  }
+
+  getAdminUsers(params?: any): Observable<any> {
+    let httpParams = new HttpParams();
+    if (params) {
+      Object.keys(params).forEach(key => {
+        if (params[key] !== undefined && params[key] !== null && params[key] !== '') {
+          httpParams = httpParams.set(key, params[key]);
+        }
+      });
+    }
+    return this.http.get(`${environment.apiUrl}/admin/users`, { params: httpParams });
+  }
+
+  createAdminUser(data: any): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/admin/users`, data);
+  }
+
+  updateAdminUser(id: number, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/admin/users/${id}`, data);
+  }
+
+  toggleAdminUserStatus(id: number): Observable<any> {
+    return this.http.patch(`${environment.apiUrl}/admin/users/${id}/toggle-status`, {});
+  }
+
+  deleteAdminUser(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/admin/users/${id}`);
+  }
 }

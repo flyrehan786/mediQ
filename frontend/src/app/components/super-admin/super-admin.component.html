@@ -1,0 +1,286 @@
+<!-- Header -->
+<nav class="navbar navbar-light bg-white border-bottom px-3">
+  <div class="container-fluid">
+    <span class="navbar-brand">
+      <strong style="color: #8B0000; font-style: italic;">MediQ</strong>
+      <span class="badge bg-dark ms-2">Super Admin</span>
+    </span>
+    <div class="dropdown">
+      <a class="nav-link dropdown-toggle" href="#" id="saDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+        {{ currentUser?.user?.full_name || 'Super Admin' }}
+      </a>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="saDropdown">
+        <li><h6 class="dropdown-header">{{ currentUser?.user?.email }}</h6></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="#" (click)="logout(); $event.preventDefault()">Logout</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid py-4">
+  <!-- Flash message -->
+  <div *ngIf="message" class="alert alert-{{ messageType }} alert-dismissible">
+    {{ message }}
+    <button type="button" class="btn-close" (click)="message = ''"></button>
+  </div>
+
+  <!-- Stats -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="card stat-card"><div class="card-body">
+        <div class="text-muted small">Total Labs</div>
+        <div class="h3 mb-0">{{ stats.labs?.total || 0 }}</div>
+      </div></div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card stat-card border-warning"><div class="card-body">
+        <div class="text-muted small">Pending Approval</div>
+        <div class="h3 mb-0 text-warning">{{ stats.labs?.pending || 0 }}</div>
+      </div></div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card stat-card border-success"><div class="card-body">
+        <div class="text-muted small">Approved Labs</div>
+        <div class="h3 mb-0 text-success">{{ stats.labs?.approved || 0 }}</div>
+      </div></div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card stat-card"><div class="card-body">
+        <div class="text-muted small">Total Users</div>
+        <div class="h3 mb-0">{{ stats.users?.total || 0 }}</div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'labs'" href="#" (click)="setTab('labs'); $event.preventDefault()">Laboratories</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'users'" href="#" (click)="setTab('users'); $event.preventDefault()">Users</a>
+    </li>
+  </ul>
+
+  <!-- ===================== LABS TAB ===================== -->
+  <div *ngIf="activeTab === 'labs'">
+    <div class="row g-2 mb-3">
+      <div class="col-md-5">
+        <input type="text" class="form-control" placeholder="Search labs by name, email, reg #..."
+               [(ngModel)]="labSearch" (keyup.enter)="searchLabs()">
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" [(ngModel)]="labStatusFilter" (change)="searchLabs()">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" (click)="searchLabs()">Search</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Lab</th>
+              <th>Contact</th>
+              <th>Reg #</th>
+              <th>Users</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="labsLoading"><td colspan="6" class="text-center py-4">Loading...</td></tr>
+            <tr *ngIf="!labsLoading && labs.length === 0"><td colspan="6" class="text-center py-4 text-muted">No labs found.</td></tr>
+            <tr *ngFor="let lab of labs">
+              <td>
+                <div class="fw-semibold">{{ lab.name }}</div>
+                <small class="text-muted">{{ lab.address }}</small>
+              </td>
+              <td>
+                <div>{{ lab.email }}</div>
+                <small class="text-muted">{{ lab.phone }}</small>
+              </td>
+              <td>{{ lab.registration_number || '-' }}</td>
+              <td>{{ lab.user_count }}</td>
+              <td>
+                <span class="badge"
+                      [class.bg-warning]="lab.status === 'pending'"
+                      [class.text-dark]="lab.status === 'pending'"
+                      [class.bg-success]="lab.status === 'approved'"
+                      [class.bg-danger]="lab.status === 'rejected'">
+                  {{ lab.status }}
+                </span>
+              </td>
+              <td class="text-end">
+                <button *ngIf="lab.status !== 'approved'" class="btn btn-sm btn-success me-1" (click)="setLabStatus(lab, 'approved')">Approve</button>
+                <button *ngIf="lab.status !== 'rejected'" class="btn btn-sm btn-outline-danger me-1" (click)="setLabStatus(lab, 'rejected')">Reject</button>
+                <button *ngIf="lab.status !== 'pending'" class="btn btn-sm btn-outline-secondary" (click)="setLabStatus(lab, 'pending')">Set Pending</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Labs pagination -->
+    <nav class="mt-3" *ngIf="labsTotalPages > 1">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" [class.disabled]="labsPage === 1">
+          <a class="page-link" href="#" (click)="changeLabsPage(labsPage - 1); $event.preventDefault()">Prev</a>
+        </li>
+        <li class="page-item disabled"><span class="page-link">{{ labsPage }} / {{ labsTotalPages }}</span></li>
+        <li class="page-item" [class.disabled]="labsPage === labsTotalPages">
+          <a class="page-link" href="#" (click)="changeLabsPage(labsPage + 1); $event.preventDefault()">Next</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <!-- ===================== USERS TAB ===================== -->
+  <div *ngIf="activeTab === 'users'">
+    <div class="row g-2 mb-3">
+      <div class="col-md-4">
+        <input type="text" class="form-control" placeholder="Search by name, username, email..."
+               [(ngModel)]="userSearch" (keyup.enter)="searchUsers()">
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" [(ngModel)]="userLabFilter" (change)="searchUsers()">
+          <option value="">All labs</option>
+          <option *ngFor="let lab of labOptions" [value]="lab.id">{{ lab.name }}</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" [(ngModel)]="userRoleFilter" (change)="searchUsers()">
+          <option value="">All roles</option>
+          <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+        </select>
+      </div>
+      <div class="col-md-3 text-end">
+        <button class="btn btn-primary" (click)="openCreateUser()">+ Add User</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>User</th>
+              <th>Lab</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="usersLoading"><td colspan="5" class="text-center py-4">Loading...</td></tr>
+            <tr *ngIf="!usersLoading && users.length === 0"><td colspan="5" class="text-center py-4 text-muted">No users found.</td></tr>
+            <tr *ngFor="let user of users">
+              <td>
+                <div class="fw-semibold">{{ user.full_name }}</div>
+                <small class="text-muted">{{ user.username }} &middot; {{ user.email }}</small>
+              </td>
+              <td>{{ user.lab_name || '-' }}</td>
+              <td><span class="badge bg-secondary">{{ user.role }}</span></td>
+              <td>
+                <span class="badge" [class.bg-success]="user.is_active" [class.bg-secondary]="!user.is_active">
+                  {{ user.is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary me-1" (click)="openEditUser(user)">Edit</button>
+                <button class="btn btn-sm btn-outline-secondary me-1" (click)="toggleUser(user)">
+                  {{ user.is_active ? 'Deactivate' : 'Activate' }}
+                </button>
+                <button class="btn btn-sm btn-outline-danger" (click)="deleteUser(user)">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Users pagination -->
+    <nav class="mt-3" *ngIf="usersTotalPages > 1">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" [class.disabled]="usersPage === 1">
+          <a class="page-link" href="#" (click)="changeUsersPage(usersPage - 1); $event.preventDefault()">Prev</a>
+        </li>
+        <li class="page-item disabled"><span class="page-link">{{ usersPage }} / {{ usersTotalPages }}</span></li>
+        <li class="page-item" [class.disabled]="usersPage === usersTotalPages">
+          <a class="page-link" href="#" (click)="changeUsersPage(usersPage + 1); $event.preventDefault()">Next</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</div>
+
+<!-- ===================== USER MODAL ===================== -->
+<div class="modal-backdrop-custom" *ngIf="showUserModal">
+  <div class="modal-dialog-custom">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ editingUserId ? 'Edit User' : 'Add User' }}</h5>
+        <button type="button" class="btn-close" (click)="closeUserModal()"></button>
+      </div>
+      <div class="modal-body">
+        <div *ngIf="modalError" class="alert alert-danger py-2">{{ modalError }}</div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Full Name *</label>
+            <input class="form-control" [(ngModel)]="userForm.full_name">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Username *</label>
+            <input class="form-control" [(ngModel)]="userForm.username">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Email *</label>
+            <input type="email" class="form-control" [(ngModel)]="userForm.email">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Phone</label>
+            <input class="form-control" [(ngModel)]="userForm.phone">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Lab *</label>
+            <select class="form-select" [(ngModel)]="userForm.lab_id">
+              <option value="">Select lab</option>
+              <option *ngFor="let lab of labOptions" [value]="lab.id">{{ lab.name }}</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Role *</label>
+            <select class="form-select" [(ngModel)]="userForm.role">
+              <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Password {{ editingUserId ? '(leave blank to keep)' : '*' }}</label>
+            <input type="password" class="form-control" [(ngModel)]="userForm.password">
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="activeCheck" [(ngModel)]="userForm.is_active">
+              <label class="form-check-label" for="activeCheck">Active</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeUserModal()">Cancel</button>
+        <button class="btn btn-primary" (click)="saveUser()" [disabled]="saving">
+          {{ saving ? 'Saving...' : 'Save' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -29,14 +29,18 @@ export class AuthService {
           localStorage.setItem('currentUser', JSON.stringify(response));
           localStorage.setItem('token', response.token);
 
-          // Decode token to get lab_id
-          try {
-            const tokenPayload = JSON.parse(atob(response.token.split('.')[1]));
-            if (tokenPayload.lab_id) {
-              localStorage.setItem('lab_id', tokenPayload.lab_id);
+          const labId = response.user?.lab_id;
+          if (labId) {
+            localStorage.setItem('lab_id', String(labId));
+          } else {
+            try {
+              const tokenPayload = JSON.parse(atob(response.token.split('.')[1]));
+              if (tokenPayload.lab_id) {
+                localStorage.setItem('lab_id', String(tokenPayload.lab_id));
+              }
+            } catch (e) {
+              console.error('Error decoding token', e);
             }
-          } catch (e) {
-            console.error('Error decoding token', e);
           }
 
           this.currentUserSubject.next(response);
@@ -66,5 +70,13 @@ export class AuthService {
 
   getLabId(): string | null {
     return localStorage.getItem('lab_id');
+  }
+
+  getRole(): string | null {
+    return this.currentUserValue?.user?.role || null;
+  }
+
+  isSuperAdmin(): boolean {
+    return this.getRole() === 'super_admin';
   }
 }

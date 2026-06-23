@@ -1,0 +1,36 @@
+.stat-card {
+  border-left: 4px solid #8B0000;
+}
+
+.nav-tabs .nav-link {
+  color: #555;
+  cursor: pointer;
+}
+
+.nav-tabs .nav-link.active {
+  color: #8B0000;
+  font-weight: 600;
+}
+
+.modal-backdrop-custom {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 5vh;
+  z-index: 1050;
+  overflow-y: auto;
+}
+
+.modal-dialog-custom {
+  width: 100%;
+  max-width: 720px;
+}
+
+.modal-dialog-custom .modal-content {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}

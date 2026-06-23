@@ -79,10 +79,12 @@ exports.createUser = async (req, res) => {
   const { username, email, password, role, full_name, phone } = req.body;
   const lab_id = req.body.lab_id || req.lab_id;
 
-  
-  // Validation
   if (!username || !email || !password || !role || !full_name) {
     return res.status(400).json({ error: 'All required fields must be provided' });
+  }
+
+  if (!lab_id) {
+    return res.status(400).json({ error: 'Lab ID is required to create a user' });
   }
   
   try {
