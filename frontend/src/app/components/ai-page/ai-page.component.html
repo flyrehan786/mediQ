@@ -22,7 +22,6 @@
     <button class="ai-topbar-clear" *ngIf="hasStarted" (click)="clearChat()" title="New chat">
       <i class="bi bi-plus-lg"></i>
     </button>
-    <span class="ai-topbar-avatar">{{ getInitials() }}</span>
   </div>
 </header>
 
@@ -82,7 +81,7 @@
         #inputEl
         class="ai-input"
         rows="1"
-        [placeholder]="hasStarted ? 'Ask a follow-up…' : 'Ask MediQ AI…'"
+        placeholder="✦  Ask AI…"
         [(ngModel)]="prompt"
         (keydown)="onKeydown($event)"
         [disabled]="loading">

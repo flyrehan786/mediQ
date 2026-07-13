@@ -272,12 +272,12 @@
 .ai-input-pill {
   width: 100%;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 10px;
   background: rgba(255,255,255,.08);
   border: 1.5px solid rgba(255,255,255,.15);
   border-radius: 28px;
-  padding: 12px 12px 12px 22px;
+  padding: 10px 10px 10px 22px;
   transition: border-color .25s, background .25s, box-shadow .25s;
 }
 .ai-input-pill:focus-within {
@@ -298,6 +298,8 @@
   max-height: 140px;
   overflow-y: auto;
   line-height: 1.5;
+  padding: 4px 0;
+  align-self: center;
 }
 .ai-input::placeholder { color: rgba(255,255,255,.3); }
 .ai-input:disabled      { opacity: .5; }
