@@ -79,7 +79,9 @@ exports.createTest = async (req, res) => {
     let testCode = 'TEST0001';
     if (lastTest.length > 0 && lastTest[0].test_code) {
       const lastCode = parseInt(lastTest[0].test_code.replace('TEST', ''));
-      testCode = 'TEST' + String(lastCode + 1).padStart(4, '0');
+      if (!isNaN(lastCode)) {
+        testCode = 'TEST' + String(lastCode + 1).padStart(4, '0');
+      }
     }
 
     const [result] = await db.query(

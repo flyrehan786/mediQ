@@ -133,8 +133,13 @@ exports.createOrder = async (req, res) => {
     }
     console.log(req.body);
 
-    // Generate order number
-    const [lastOrder] = await connection.query('SELECT order_number FROM patient_test_orders ORDER BY id DESC LIMIT 1');
+    // Generate order number scoped to this lab so each tenant has its own
+    // independent sequence and numbers remain globally unique via the composite
+    // (lab_id, order_number) unique key added in migration 002.
+    const [lastOrder] = await connection.query(
+      'SELECT order_number FROM patient_test_orders WHERE lab_id = ? ORDER BY id DESC LIMIT 1',
+      [lab_id]
+    );
     let orderNumber = 'ORD0001';
     if (lastOrder.length > 0) {
       const lastNum = parseInt(lastOrder[0].order_number.replace('ORD', ''));

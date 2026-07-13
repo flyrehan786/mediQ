@@ -16,12 +16,25 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  ssl: process.env.DB_SSL === 'true' ? {
-    rejectUnauthorized: true,
-    ca: caCert || (process.env.DB_SSL_CA ? Buffer.from(process.env.DB_SSL_CA, 'utf8') : undefined)
-  } : undefined
+  // ssl: process.env.DB_SSL === 'true' ? {
+  //   rejectUnauthorized: true,
+  //   ca: caCert || (process.env.DB_SSL_CA ? Buffer.from(process.env.DB_SSL_CA, 'utf8') : undefined)
+  // } : undefined
 });
 
 const promisePool = pool.promise();
+
+// Test the connection and log the host info
+pool.getConnection((err, connection) => {
+  if (err) {
+    console.error('[DB] Connection failed:', err.message);
+    return;
+  }
+  const host = process.env.DB_HOST || 'localhost';
+  const port = process.env.DB_PORT || 3306;
+  const database = process.env.DB_NAME || 'lab_management';
+  console.log(`[DB] Connected successfully to ${host}:${port} / database: "${database}"`);
+  connection.release();
+});
 
 module.exports = promisePool;
