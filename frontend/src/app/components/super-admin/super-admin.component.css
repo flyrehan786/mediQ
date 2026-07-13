@@ -1,5 +1,19 @@
 /* Match the main app (Bootstrap default theme) */
 
+/* Prevent text-cursor blinker on navbar click-links (no href) */
+.navbar-nav .nav-link,
+.navbar-brand {
+  cursor: pointer !important;
+  user-select: none;
+  outline: none;
+  caret-color: transparent;
+}
+.navbar-nav .nav-link:focus,
+.navbar-brand:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 /* ── Ask AI magical navbar button (same as layout) ── */
 .ai-nav-btn {
   position: relative;

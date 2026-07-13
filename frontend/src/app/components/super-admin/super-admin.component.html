@@ -385,24 +385,49 @@
         <div class="table-responsive">
           <table class="table table-bordered table-hover align-middle mb-0">
             <thead>
-              <tr><th>User</th><th>Lab</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr>
+              <tr>
+                <th style="width:40px">#</th>
+                <th>Full Name</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Lab</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th class="text-end">Actions</th>
+              </tr>
             </thead>
             <tbody>
-              <tr *ngIf="usersLoading"><td colspan="5" class="text-center py-4">Loading...</td></tr>
-              <tr *ngIf="!usersLoading && users.length === 0"><td colspan="5" class="text-center py-4 text-muted">No users found.</td></tr>
-              <tr *ngFor="let user of users">
+              <tr *ngIf="usersLoading"><td colspan="10" class="text-center py-4">Loading...</td></tr>
+              <tr *ngIf="!usersLoading && users.length === 0"><td colspan="10" class="text-center py-4 text-muted">No users found.</td></tr>
+              <tr *ngFor="let user of users; let i = index">
+                <td class="text-muted small">{{ ((usersPage - 1) * 10) + i + 1 }}</td>
+                <td class="fw-semibold">{{ user.full_name }}</td>
+                <td><code class="small">{{ user.username }}</code></td>
+                <td class="small">{{ user.email }}</td>
+                <td class="small text-muted">{{ user.phone || '—' }}</td>
                 <td>
-                  <div class="fw-semibold">{{ user.full_name }}</div>
-                  <small class="text-muted">{{ user.username }} &middot; {{ user.email }}</small>
+                  <span class="badge bg-light text-dark border" *ngIf="user.lab_name">{{ user.lab_name }}</span>
+                  <span class="text-muted small" *ngIf="!user.lab_name">—</span>
                 </td>
-                <td>{{ user.lab_name || '-' }}</td>
-                <td><span class="badge bg-light text-dark border">{{ user.role }}</span></td>
+                <td>
+                  <span class="badge"
+                    [class.bg-primary]="user.role === 'admin'"
+                    [class.bg-info]="user.role === 'lab_technician'"
+                    [class.bg-warning]="user.role === 'receptionist'"
+                    [class.bg-success]="user.role === 'doctor'"
+                    [class.text-dark]="user.role === 'receptionist'">
+                    {{ user.role === 'lab_technician' ? 'Lab Tech' : (user.role | titlecase) }}
+                  </span>
+                </td>
                 <td>
                   <span class="badge" [class.bg-success]="user.is_active" [class.bg-secondary]="!user.is_active">
                     {{ user.is_active ? 'Active' : 'Inactive' }}
                   </span>
                 </td>
-                <td class="text-end">
+                <td class="small text-muted text-nowrap">{{ user.created_at | date:'dd MMM yyyy' }}</td>
+                <td class="text-end text-nowrap">
                   <button class="btn btn-sm btn-primary me-1" (click)="openEditUser(user)" title="Edit">
                     <i class="bi bi-pencil"></i>
                   </button>
