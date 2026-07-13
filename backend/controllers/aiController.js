@@ -104,6 +104,74 @@ ${topTests.map(t => `- ${t.name} (ordered ${t.times_ordered} times)`).join('\n')
 }
 
 // ---------------------------------------------------------------------------
+// Fetch platform-wide snapshot for the Super Admin
+// ---------------------------------------------------------------------------
+async function buildPlatformContext() {
+  const [[s]] = await db.query(
+    `SELECT
+       (SELECT COUNT(*) FROM labs)                                                        AS total_labs,
+       (SELECT COUNT(*) FROM labs WHERE status = 'approved')                             AS approved_labs,
+       (SELECT COUNT(*) FROM labs WHERE status = 'pending')                              AS pending_labs,
+       (SELECT COUNT(*) FROM labs WHERE status = 'rejected')                             AS rejected_labs,
+       (SELECT COUNT(*) FROM patients  WHERE is_active = TRUE)                           AS total_patients,
+       (SELECT COUNT(*) FROM doctors   WHERE is_active = TRUE)                           AS total_doctors,
+       (SELECT COUNT(*) FROM tests     WHERE is_active = TRUE)                           AS total_tests,
+       (SELECT COUNT(*) FROM patient_test_orders)                                        AS total_orders,
+       (SELECT COUNT(*) FROM patient_test_orders WHERE status = 'pending')               AS pending_orders,
+       (SELECT COUNT(*) FROM patient_test_orders WHERE status = 'completed')             AS completed_orders,
+       (SELECT COUNT(*) FROM patient_test_orders WHERE payment_status = 'unpaid')        AS unpaid_orders,
+       (SELECT COALESCE(SUM(amount),0) FROM payments)                                    AS total_revenue,
+       (SELECT COALESCE(SUM(amount),0) FROM payments WHERE MONTH(payment_date)=MONTH(NOW()) AND YEAR(payment_date)=YEAR(NOW())) AS revenue_this_month,
+       (SELECT COALESCE(SUM(amount),0) FROM payments WHERE DATE(payment_date)=CURDATE()) AS revenue_today,
+       (SELECT COUNT(*) FROM users WHERE is_active = TRUE)                               AS total_users
+    `
+  );
+
+  const [topLabs] = await db.query(
+    `SELECT l.name, COUNT(o.id) AS order_count, COALESCE(SUM(p.amount),0) AS revenue
+     FROM labs l
+     LEFT JOIN patient_test_orders o ON o.lab_id = l.id
+     LEFT JOIN payments p ON p.order_id = o.id
+     GROUP BY l.id ORDER BY revenue DESC LIMIT 5`
+  );
+
+  return { s, topLabs };
+}
+
+function formatPlatformContext({ s, topLabs }) {
+  const fmt = n => parseFloat(n || 0).toFixed(2);
+  return `
+=== MEDIQ PLATFORM SNAPSHOT — SUPER ADMIN VIEW (live data) ===
+
+LABORATORIES
+- Total labs       : ${s.total_labs}
+- Approved         : ${s.approved_labs}
+- Pending approval : ${s.pending_labs}
+- Rejected         : ${s.rejected_labs}
+
+PLATFORM-WIDE ENTITIES
+- Total patients   : ${s.total_patients}
+- Total doctors    : ${s.total_doctors}
+- Total tests      : ${s.total_tests}
+- Total users      : ${s.total_users}
+
+ORDERS (ALL LABS)
+- Total orders     : ${s.total_orders}
+- Pending          : ${s.pending_orders}
+- Completed        : ${s.completed_orders}
+- Unpaid           : ${s.unpaid_orders}
+
+REVENUE (ALL LABS)
+- Today            : Rs.${fmt(s.revenue_today)}
+- This month       : Rs.${fmt(s.revenue_this_month)}
+- All time         : Rs.${fmt(s.total_revenue)}
+
+TOP 5 LABS BY REVENUE
+${topLabs.map(l => `- ${l.name}: Rs.${fmt(l.revenue)} (${l.order_count} orders)`).join('\n') || '- No data yet'}
+`.trim();
+}
+
+// ---------------------------------------------------------------------------
 // Call Gemini 1.5 Flash REST API (no SDK needed — pure HTTPS)
 // ---------------------------------------------------------------------------
 function callGemini(systemContext, userQuestion, apiKey) {
@@ -186,8 +254,15 @@ exports.askAi = async (req, res) => {
       });
     }
 
-    const contextData = await buildLabContext(req.lab_id);
-    const contextText = formatContext(contextData);
+    let contextText;
+    if (req.isSuperAdmin) {
+      const contextData = await buildPlatformContext();
+      contextText = formatPlatformContext(contextData);
+    } else {
+      const contextData = await buildLabContext(req.lab_id);
+      contextText = formatContext(contextData);
+    }
+
     const answer = await callGemini(contextText, question.trim(), apiKey);
 
     res.json({ answer });

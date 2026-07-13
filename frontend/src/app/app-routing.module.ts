@@ -14,6 +14,7 @@ import { ReportsComponent } from './components/reports/reports.component';
 import { UsersComponent } from './components/users/users.component';
 import { AuthGuard } from './guards/auth.guard';
 import { SuperAdminGuard } from './guards/super-admin.guard';
+import { AiGuard } from './guards/ai.guard';
 import { RegisterLabComponent } from './components/register-lab/register-lab.component';
 import { TestCategoriesComponent } from './components/test-categories/test-categories.component';
 import { SuperAdminComponent } from './components/super-admin/super-admin.component';
@@ -45,7 +46,7 @@ const routes: Routes = [
       { path: 'users', component: UsersComponent }
     ]
   },
-  { path: 'ask-ai', component: AiPageComponent, canActivate: [AuthGuard] },
+  { path: 'ask-ai', component: AiPageComponent, canActivate: [AiGuard] },
   { path: '**', redirectTo: '' }
 ];
 

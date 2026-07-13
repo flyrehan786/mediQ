@@ -51,6 +51,7 @@ export class AiPageComponent implements OnInit, AfterViewChecked {
 
   currentUser: any = null;
   firstName = '';
+  isSuperAdmin = false;
 
   messages: ChatMessage[] = [];
 
@@ -70,6 +71,7 @@ export class AiPageComponent implements OnInit, AfterViewChecked {
 
   ngOnInit() {
     this.currentUser = this.auth.currentUserValue;
+    this.isSuperAdmin = this.auth.isSuperAdmin();
     const fullName: string =
       this.currentUser?.user?.full_name ||
       this.currentUser?.user?.username || '';
