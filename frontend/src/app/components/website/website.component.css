@@ -506,14 +506,16 @@
 .ai-mock-topbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 18px;
+  justify-content: space-between;
+  padding: 10px 14px;
   background: rgba(99,102,241,.15);
   border-bottom: 1px solid rgba(99,102,241,.2);
   font-size: 0.82rem;
   font-weight: 600;
   color: #c7d2fe;
 }
+.ai-mock-topleft { display: flex; align-items: center; gap: 10px; }
+.ai-mock-brand { margin-left: auto; }
 .ai-mock-dot {
   width: 8px; height: 8px;
   border-radius: 50%;
@@ -564,13 +566,25 @@
   align-items: center;
   justify-content: space-between;
   margin-top: 4px;
-  padding: 10px 14px;
+  padding: 10px 8px 10px 14px;
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 24px;
-  color: rgba(255,255,255,.3);
   font-size: 0.82rem;
 }
+.ai-mock-input-placeholder { color: rgba(255,255,255,.3); }
+.ai-mock-ask-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 8px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  border-radius: 20px;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.ai-mock-ask-badge i { font-size: 0.8rem; }
 .ai-mock-send {
   width: 28px; height: 28px;
   border-radius: 50%;
