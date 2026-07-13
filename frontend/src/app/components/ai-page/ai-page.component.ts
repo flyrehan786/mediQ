@@ -21,15 +21,15 @@ interface ChatMessage {
   animations: [
     trigger('msgIn', [
       transition(':enter', [
-        style({ opacity: 0, transform: 'translateY(18px)' }),
-        animate('380ms cubic-bezier(.25,.8,.25,1)',
+        style({ opacity: 0, transform: 'translateY(22px)' }),
+        animate('480ms cubic-bezier(.16,1,.3,1)',
           style({ opacity: 1, transform: 'translateY(0)' }))
       ])
     ]),
     trigger('greetingOut', [
       transition(':leave', [
-        animate('300ms ease-in',
-          style({ opacity: 0, transform: 'translateY(-24px)' }))
+        animate('350ms cubic-bezier(.4,0,1,1)',
+          style({ opacity: 0, transform: 'translateY(-28px)' }))
       ])
     ]),
     trigger('inputRise', [

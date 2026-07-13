@@ -9,13 +9,14 @@
 <!-- Top bar -->
 <header class="ai-topbar">
   <div class="ai-topbar-left">
-    <a routerLink="/dashboard" class="ai-back-btn">
+    <a routerLink="/dashboard" class="ai-back-btn" title="Back to dashboard">
       <i class="bi bi-arrow-left"></i>
     </a>
-    <div class="ai-topbar-brand">
+    <div class="ai-ask-badge">
       <div class="ai-topbar-icon"><i class="bi bi-stars"></i></div>
-      <span class="ai-brand-text"><span class="ai-brand-mediq">MediQ</span>&nbsp;<strong class="ai-brand-ai">AI</strong></span>
+      <span>Ask AI</span>
     </div>
+    <span class="ai-brand-mediq">MediQ</span>
   </div>
   <div class="ai-topbar-right">
     <button class="ai-topbar-clear" *ngIf="hasStarted" (click)="clearChat()" title="New chat">
@@ -33,7 +34,12 @@
     <h1 class="ai-greeting-title">
       Hi {{ firstName }}, what's on your mind?
     </h1>
-    <p class="ai-greeting-sub">Ask me anything about your lab — patients, orders, revenue, tests&hellip;</p>
+    <p class="ai-greeting-desc">
+      I’m your lab’s AI assistant — connected directly to your live database.<br>
+      You can ask me about <strong>patients</strong>, <strong>orders</strong>, <strong>revenue</strong>,
+      <strong>test statistics</strong>, <strong>payment status</strong>, <strong>pending work</strong>,
+      and any other lab data. Just type your question below.
+    </p>
   </div>
 
   <!-- ── MESSAGES (shown after first send) ── -->
@@ -69,11 +75,6 @@
 
   <!-- ── BOTTOM INPUT AREA ── -->
   <div class="ai-input-wrap" [class.ai-input-wrap--bottom]="hasStarted">
-
-    <!-- Suggestion chips (only before first send) -->
-    <div class="ai-chips" *ngIf="!hasStarted">
-      <button class="ai-chip" *ngFor="let c of chips" (click)="useChip(c)">{{ c }}</button>
-    </div>
 
     <!-- Input pill -->
     <div class="ai-input-pill" [class.ai-input-pill--active]="prompt.trim()">

@@ -9,7 +9,7 @@
   height: 100vh;
   overflow: hidden;
   position: relative;
-  font-family: "Google Sans", "Segoe UI", sans-serif;
+  font-family: 'Barlow', 'Segoe UI', Tahoma, sans-serif;
 }
 
 /* ── Video ─────────────────────────────────────────── */
@@ -52,23 +52,49 @@
 }
 .ai-back-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
 
-.ai-topbar-brand {
-  display: flex; align-items: center; gap: 9px;
+.ai-ask-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px 5px 7px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  border-radius: 20px;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+  box-shadow: 0 2px 10px rgba(99,102,241,.45);
+  position: relative;
+  overflow: hidden;
 }
-.ai-brand-text   { font-size: 1.05rem; letter-spacing: -.01em; }
-.ai-brand-mediq  { color: #8B0000; font-weight: 700; }
-.ai-brand-ai     { color: #fff; font-weight: 700; }
+.ai-ask-badge::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -70%;
+  width: 50%; height: 100%;
+  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.3) 50%, transparent 70%);
+  transform: skewX(-15deg);
+  animation: badgeShimmer 2.8s infinite;
+}
+@keyframes badgeShimmer {
+  0%   { left: -70%; }
+  55%  { left: 130%; }
+  100% { left: 130%; }
+}
 .ai-topbar-icon {
-  width: 32px; height: 32px; border-radius: 9px;
-  background: linear-gradient(135deg,#6366f1,#8b5cf6);
+  width: 20px; height: 20px;
   display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: .9rem;
-  box-shadow: 0 0 14px rgba(99,102,241,.5);
-  animation: iconGlow 3s ease-in-out infinite;
+  color: #fff; font-size: .85rem;
+  flex-shrink: 0;
 }
-@keyframes iconGlow {
-  0%,100% { box-shadow: 0 0 10px rgba(99,102,241,.4); }
-  50%      { box-shadow: 0 0 22px rgba(139,92,246,.7); }
+
+/* MediQ brand — same font as website */
+.ai-brand-mediq {
+  font-family: 'Barlow', 'Segoe UI', Tahoma, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #fff;
 }
 
 .ai-topbar-right { display: flex; align-items: center; gap: 10px; }
@@ -120,20 +146,26 @@
 
 .ai-greeting-title {
   font-size: clamp(1.6rem, 4vw, 2.6rem);
-  font-weight: 400;
+  font-weight: 700;
   color: #fff;
   letter-spacing: -.02em;
-  margin: 0 0 10px;
+  margin: 0 0 16px;
   background: linear-gradient(135deg,#fff 40%,#a5b4fc);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
-.ai-greeting-sub {
+.ai-greeting-desc {
   font-size: .95rem;
-  color: rgba(255,255,255,.45);
+  color: rgba(255,255,255,.55);
+  line-height: 1.75;
   margin: 0;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
 }
+.ai-greeting-desc strong { color: rgba(255,255,255,.82); font-weight: 600; }
+.ai-greeting-desc strong { color: rgba(255,255,255,.8); font-weight: 600; }
 
 /* ── Messages ──────────────────────────────────────── */
 .ai-messages {
@@ -234,30 +266,6 @@
 .ai-input-wrap--bottom {
   margin-top: auto;
   padding-bottom: 12px;
-}
-
-/* Chips */
-.ai-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.ai-chip {
-  padding: 8px 16px;
-  background: rgba(255,255,255,.07);
-  border: 1px solid rgba(255,255,255,.15);
-  border-radius: 20px;
-  color: rgba(255,255,255,.75);
-  font-size: .8rem;
-  cursor: pointer;
-  transition: background .15s, border-color .15s, color .15s;
-  white-space: nowrap;
-}
-.ai-chip:hover {
-  background: rgba(99,102,241,.25);
-  border-color: rgba(99,102,241,.5);
-  color: #fff;
 }
 
 /* Input pill */
