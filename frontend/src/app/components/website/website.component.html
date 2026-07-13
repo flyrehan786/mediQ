@@ -97,7 +97,73 @@
           <div class="feature-icon"><i class="bi bi-file-earmark-arrow-down"></i></div>
           <h3>Reports & Export</h3>
           <p>Filter completed orders and export rich CSV reports in a single click.</p>
+        </div>        <div class="feature-card feature-card--ai reveal">
+          <div class="feature-icon feature-icon--ai"><i class="bi bi-stars"></i></div>
+          <h3>Ask AI — Powered by Gemini</h3>
+          <p>Ask plain-English questions about your lab data and get instant, accurate answers drawn from your live database.</p>
+        </div>      </div>
+    </div>
+  </section>
+
+  <!-- ─── Ask AI Spotlight ─────────────────────────────────── -->
+  <section class="ai-spotlight">
+    <div class="ai-spotlight-glow"></div>
+    <div class="container">
+      <div class="ai-spotlight-inner reveal">
+
+        <!-- Left: copy -->
+        <div class="ai-spot-copy">
+          <span class="pill"><i class="bi bi-stars"></i> Powered by Google Gemini</span>
+          <h2 class="ai-spot-title">
+            Ask your lab anything.<br>
+            <span class="grad-text">Get answers instantly.</span>
+          </h2>
+          <p class="ai-spot-sub">
+            MediQ’s built-in AI assistant is connected directly to your live database.
+            No exports, no spreadsheets — just type a question and get the answer in seconds.
+          </p>
+
+          <ul class="ai-spot-list">
+            <li><i class="bi bi-check-circle-fill"></i> <span>Patient counts, pending orders &amp; revenue at a glance</span></li>
+            <li><i class="bi bi-check-circle-fill"></i> <span>Top tests, payment status and doctor activity</span></li>
+            <li><i class="bi bi-check-circle-fill"></i> <span>Always answers from <strong>your</strong> data — not generic AI guesses</span></li>
+            <li><i class="bi bi-check-circle-fill"></i> <span>Free forever — no API costs passed to you</span></li>
+          </ul>
+
+          <a class="btn btn-primary btn-lg" routerLink="/register-lab">
+            Try it free <i class="bi bi-arrow-right"></i>
+          </a>
         </div>
+
+        <!-- Right: chat preview mockup -->
+        <div class="ai-spot-preview">
+          <div class="ai-mock-topbar">
+            <div class="ai-mock-dot"></div>
+            <span>MediQ AI</span>
+          </div>
+          <div class="ai-mock-body">
+            <div class="ai-mock-greeting">Hi there, what’s on your mind?</div>
+
+            <div class="ai-mock-msg ai-mock-msg--user">What is our revenue this month?</div>
+            <div class="ai-mock-msg ai-mock-msg--ai">
+              <i class="bi bi-stars"></i>
+              <span>Your lab collected <strong>Rs. 38,450</strong> this month across
+              <strong>24 orders</strong> — up 12% vs last month.</span>
+            </div>
+
+            <div class="ai-mock-msg ai-mock-msg--user">How many orders are still pending?</div>
+            <div class="ai-mock-msg ai-mock-msg--ai">
+              <i class="bi bi-stars"></i>
+              <span>You have <strong>6 pending orders</strong> and <strong>3 in progress</strong> right now.</span>
+            </div>
+
+            <div class="ai-mock-input">
+              <span>&#x2726;&nbsp;&nbsp;Ask AI…</span>
+              <div class="ai-mock-send"><i class="bi bi-arrow-up"></i></div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   </section>
