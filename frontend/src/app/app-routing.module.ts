@@ -18,6 +18,7 @@ import { RegisterLabComponent } from './components/register-lab/register-lab.com
 import { TestCategoriesComponent } from './components/test-categories/test-categories.component';
 import { SuperAdminComponent } from './components/super-admin/super-admin.component';
 import { WebsiteComponent } from './components/website/website.component';
+import { AiPageComponent } from './components/ai-page/ai-page.component';
 
 const routes: Routes = [
   { path: '', component: WebsiteComponent, pathMatch: 'full' },
@@ -44,6 +45,7 @@ const routes: Routes = [
       { path: 'users', component: UsersComponent }
     ]
   },
+  { path: 'ask-ai', component: AiPageComponent, canActivate: [AuthGuard] },
   { path: '**', redirectTo: '' }
 ];
 

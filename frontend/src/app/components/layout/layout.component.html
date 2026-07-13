@@ -57,6 +57,14 @@
       </ul>
 
       <ul class="navbar-nav align-items-lg-center">
+        <!-- ✦ Ask AI magical button -->
+        <li class="nav-item me-lg-2">
+          <a routerLink="/ask-ai" class="ai-nav-btn" title="Ask AI">
+            <span class="ai-nav-shimmer"></span>
+            <i class="bi bi-stars ai-nav-icon"></i>
+            <span class="ai-nav-label">Ask AI</span>
+          </a>
+        </li>
         <li class="nav-item me-lg-2">
           <button type="button" class="btn btn-link nav-link theme-toggle p-1"
                   (click)="themeService.toggleTheme()"

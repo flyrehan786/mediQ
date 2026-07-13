@@ -1,0 +1,80 @@
+<!-- Floating button -->
+<button class="ai-fab" (click)="toggle()" [class.open]="isOpen" title="Ask AI">
+  <i class="bi" [class.bi-stars]="!isOpen" [class.bi-x-lg]="isOpen"></i>
+</button>
+
+<!-- Chat panel -->
+<div class="ai-panel" [class.visible]="isOpen">
+
+  <!-- Header -->
+  <div class="ai-panel-header">
+    <div class="d-flex align-items-center gap-2">
+      <div class="ai-avatar"><i class="bi bi-stars"></i></div>
+      <div>
+        <div class="fw-semibold">MediQ AI</div>
+        <div class="ai-subtitle">Powered by Gemini · Your lab data</div>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-sm ai-header-btn" (click)="clearChat()" title="Clear chat">
+        <i class="bi bi-trash"></i>
+      </button>
+      <button class="btn btn-sm ai-header-btn" (click)="close()" title="Close">
+        <i class="bi bi-chevron-down"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="ai-messages" #messagesContainer>
+    <div *ngFor="let msg of messages"
+         class="ai-message"
+         [class.ai-message-user]="msg.role === 'user'"
+         [class.ai-message-ai]="msg.role === 'ai'"
+         [class.ai-message-error]="msg.error">
+
+      <div class="ai-bubble">
+        <div class="ai-bubble-text" [style.white-space]="'pre-wrap'">{{ msg.text }}</div>
+        <div class="ai-bubble-time">{{ msg.time | date:'hh:mm a' }}</div>
+      </div>
+    </div>
+
+    <!-- Typing indicator -->
+    <div class="ai-message ai-message-ai" *ngIf="loading">
+      <div class="ai-bubble ai-typing">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suggested prompts (shown when only greeting exists) -->
+  <div class="ai-suggestions" *ngIf="messages.length === 1 && !loading">
+    <button class="ai-chip" (click)="prompt = 'How many patients do we have?'; send()">
+      Patients count
+    </button>
+    <button class="ai-chip" (click)="prompt = 'What is our revenue this month?'; send()">
+      Revenue this month
+    </button>
+    <button class="ai-chip" (click)="prompt = 'How many orders are pending?'; send()">
+      Pending orders
+    </button>
+    <button class="ai-chip" (click)="prompt = 'What are the top ordered tests?'; send()">
+      Top tests
+    </button>
+  </div>
+
+  <!-- Input -->
+  <div class="ai-input-area">
+    <textarea
+      class="ai-input"
+      rows="1"
+      placeholder="Ask about patients, orders, revenue…"
+      [(ngModel)]="prompt"
+      (keydown)="onKeydown($event)"
+      [disabled]="loading">
+    </textarea>
+    <button class="ai-send-btn" (click)="send()" [disabled]="!prompt.trim() || loading" title="Send">
+      <i class="bi bi-send-fill"></i>
+    </button>
+  </div>
+</div>

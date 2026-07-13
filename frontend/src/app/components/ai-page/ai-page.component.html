@@ -1,0 +1,100 @@
+﻿<!-- Full-screen video background -->
+<div class="ai-video-bg">
+  <video autoplay muted loop playsinline>
+    <source src="assets/autheticate-background.mp4" type="video/mp4">
+  </video>
+  <div class="ai-overlay"></div>
+</div>
+
+<!-- Top bar -->
+<header class="ai-topbar">
+  <div class="ai-topbar-left">
+    <a routerLink="/dashboard" class="ai-back-btn">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div class="ai-topbar-brand">
+      <div class="ai-topbar-icon"><i class="bi bi-stars"></i></div>
+      <span class="ai-brand-text"><span class="ai-brand-mediq">MediQ</span>&nbsp;<strong class="ai-brand-ai">AI</strong></span>
+    </div>
+  </div>
+  <div class="ai-topbar-right">
+    <button class="ai-topbar-clear" *ngIf="hasStarted" (click)="clearChat()" title="New chat">
+      <i class="bi bi-plus-lg"></i>
+    </button>
+    <span class="ai-topbar-avatar">{{ getInitials() }}</span>
+  </div>
+</header>
+
+<!-- Page body -->
+<div class="ai-body" [class.ai-body--started]="hasStarted">
+
+  <!-- ── GREETING (shown until first message) ── -->
+  <div class="ai-greeting" *ngIf="!hasStarted" @greetingOut>
+    <h1 class="ai-greeting-title">
+      Hi {{ firstName }}, what's on your mind?
+    </h1>
+    <p class="ai-greeting-sub">Ask me anything about your lab — patients, orders, revenue, tests&hellip;</p>
+  </div>
+
+  <!-- ── MESSAGES (shown after first send) ── -->
+  <div class="ai-messages" #messagesEl *ngIf="hasStarted">
+    <div *ngFor="let msg of messages; trackBy: trackById"
+         class="ai-msg-row"
+         [class.ai-msg-row--user]="msg.role === 'user'"
+         @msgIn>
+
+      <!-- AI message: no bubble, plain text on dark bg -->
+      <ng-container *ngIf="msg.role === 'ai'">
+        <div class="ai-msg-icon" [class.ai-msg-icon--err]="msg.error">
+          <i class="bi" [class.bi-stars]="!msg.error" [class.bi-exclamation-circle]="msg.error"></i>
+        </div>
+        <div class="ai-msg-text" [class.ai-msg-text--err]="msg.error" [innerHTML]="msg.html"></div>
+      </ng-container>
+
+      <!-- User message: right-aligned bubble -->
+      <ng-container *ngIf="msg.role === 'user'">
+        <div class="ai-user-bubble" [innerHTML]="msg.html"></div>
+      </ng-container>
+
+    </div>
+
+    <!-- Typing dots -->
+    <div class="ai-msg-row" *ngIf="loading" @msgIn>
+      <div class="ai-msg-icon"><i class="bi bi-stars"></i></div>
+      <div class="ai-typing-dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BOTTOM INPUT AREA ── -->
+  <div class="ai-input-wrap" [class.ai-input-wrap--bottom]="hasStarted">
+
+    <!-- Suggestion chips (only before first send) -->
+    <div class="ai-chips" *ngIf="!hasStarted">
+      <button class="ai-chip" *ngFor="let c of chips" (click)="useChip(c)">{{ c }}</button>
+    </div>
+
+    <!-- Input pill -->
+    <div class="ai-input-pill" [class.ai-input-pill--active]="prompt.trim()">
+      <textarea
+        #inputEl
+        class="ai-input"
+        rows="1"
+        [placeholder]="hasStarted ? 'Ask a follow-up…' : 'Ask MediQ AI…'"
+        [(ngModel)]="prompt"
+        (keydown)="onKeydown($event)"
+        [disabled]="loading">
+      </textarea>
+      <button class="ai-send-btn"
+              [class.ai-send-btn--ready]="prompt.trim() && !loading"
+              (click)="send()"
+              [disabled]="!prompt.trim() || loading">
+        <i class="bi" [class.bi-arrow-up]="!loading" [class.bi-hourglass-split]="loading"></i>
+      </button>
+    </div>
+
+    <p class="ai-disclaimer">MediQ AI can make mistakes. Always verify critical decisions.</p>
+  </div>
+
+</div>

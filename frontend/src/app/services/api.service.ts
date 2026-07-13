@@ -9,6 +9,11 @@ import { environment } from '../../environments/environment';
 export class ApiService {
   constructor(private http: HttpClient) { }
 
+  // AI
+  askAi(question: string): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/ai/ask`, { question });
+  }
+
   // Dashboard
   // Labs
   getAllLabs(): Observable<any> {

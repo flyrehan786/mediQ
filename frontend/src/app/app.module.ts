@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgChartsModule } from 'ng2-charts';
@@ -26,6 +27,8 @@ import { TestCategoriesComponent } from './components/test-categories/test-categ
 import { SuperAdminComponent } from './components/super-admin/super-admin.component';
 import { WebsiteComponent } from './components/website/website.component';
 import { SharedModule } from './shared/shared.module';
+import { AiChatComponent } from './components/ai-chat/ai-chat.component';
+import { AiPageComponent } from './components/ai-page/ai-page.component';
 
 @NgModule({
   declarations: [
@@ -45,10 +48,13 @@ import { SharedModule } from './shared/shared.module';
     RegisterLabComponent,
     TestCategoriesComponent,
     SuperAdminComponent,
-    WebsiteComponent
+    WebsiteComponent,
+    AiChatComponent,
+    AiPageComponent
   ],
   imports: [
     BrowserModule,
+    BrowserAnimationsModule,
     AppRoutingModule,
     HttpClientModule,
     FormsModule,

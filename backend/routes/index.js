@@ -56,6 +56,7 @@ const userController = require('../controllers/userController');
 const labController = require('../controllers/labController');
 const superAdminController = require('../controllers/superAdminController');
 const contactController = require('../controllers/contactController');
+const aiController = require('../controllers/aiController');
 
 // Auth routes
 router.post('/auth/register-lab', authController.registerLab);
@@ -111,6 +112,9 @@ router.get('/results/order/:orderId', auth, resultController.getResultsByOrder);
 
 // Dashboard routes
 router.get('/dashboard/stats', auth, dashboardController.getDashboardStats);
+
+// AI Ask routes
+router.post('/ai/ask', auth, aiController.askAi);
 
 // User Management routes (Admin only)
 router.get('/users', auth, authorize('admin'), userController.getAllUsers);
