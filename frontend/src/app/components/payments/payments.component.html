@@ -90,7 +90,11 @@
               <th>Order #</th>
               <th>Patient</th>
               <th>Doctor</th>
-              <th class="text-end">Amount</th>
+              <th class="text-end">Total</th>
+              <th class="text-end">Discount</th>
+              <th class="text-end">Amount Paid</th>
+              <th class="text-end">Received</th>
+              <th class="text-end">Balance</th>
               <th>Method</th>
               <th>Transaction ID</th>
               <th>Received By</th>
@@ -108,7 +112,16 @@
                 <div class="text-muted small" *ngIf="pay.patient_code">{{ pay.patient_code }}</div>
               </td>
               <td>{{ pay.doctor_name || 'N/A' }}</td>
+              <td class="text-end">Rs.{{ pay.order_total | number:'1.0-2' }}</td>
+              <td class="text-end text-danger">
+                <span *ngIf="pay.order_discount > 0">-Rs.{{ pay.order_discount | number:'1.0-2' }}</span>
+                <span *ngIf="!pay.order_discount || pay.order_discount == 0" class="text-muted">—</span>
+              </td>
               <td class="text-end fw-semibold text-success">Rs.{{ pay.amount | number:'1.0-2' }}</td>
+              <td class="text-end text-primary">Rs.{{ pay.order_paid | number:'1.0-2' }}</td>
+              <td class="text-end fw-semibold" [ngClass]="(pay.order_total - pay.order_discount - pay.order_paid) > 0 ? 'text-danger' : 'text-success'">
+                Rs.{{ (pay.order_total - pay.order_discount - pay.order_paid) | number:'1.0-2' }}
+              </td>
               <td>
                 <span class="badge" [ngClass]="getMethodBadgeClass(pay.payment_method)">
                   {{ getMethodLabel(pay.payment_method) }}
@@ -129,7 +142,7 @@
               </td>
             </tr>
             <tr *ngIf="!loading && payments.length === 0">
-              <td colspan="11" class="text-center text-muted py-4">No payments found</td>
+              <td colspan="15" class="text-center text-muted py-4">No payments found</td>
             </tr>
           </tbody>
         </table>
