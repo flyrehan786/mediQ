@@ -175,81 +175,47 @@
 
   <!-- ===================== DASHBOARD ===================== -->
   <div *ngIf="activeView === 'dashboard'">
-    <!-- KPI cards -->
-    <div class="row g-3 mb-3">
-      <div class="col-md-3">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center">
-            <h6 class="text-muted mb-0">Total Laboratories</h6>
-            <h3 class="mb-0 text-primary">{{ stats.labs?.total || 0 }}</h3>
-          </div>
+    <!-- KPI summary strip -->
+    <div class="card mb-3 summary-strip-card">
+      <div class="card-body summary-strip">
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Total Laboratories</h6>
+          <div class="summary-strip-value text-primary">{{ stats.labs?.total || 0 }}</div>
         </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center">
-            <h6 class="text-muted mb-0">Pending Approval</h6>
-            <h3 class="mb-0 text-warning">{{ stats.labs?.pending || 0 }}</h3>
-          </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Pending Approval</h6>
+          <div class="summary-strip-value text-warning">{{ stats.labs?.pending || 0 }}</div>
         </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center">
-            <h6 class="text-muted mb-0">Total Users</h6>
-            <h3 class="mb-0 text-success">{{ stats.users?.total || 0 }}</h3>
-          </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Total Users</h6>
+          <div class="summary-strip-value text-success">{{ stats.users?.total || 0 }}</div>
         </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center">
-            <h6 class="text-muted mb-0">Total Orders</h6>
-            <h3 class="mb-0 text-info">{{ stats.totals?.orders || 0 }}</h3>
-          </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Total Orders</h6>
+          <div class="summary-strip-value text-info">{{ stats.totals?.orders || 0 }}</div>
         </div>
-      </div>
-    </div>
-
-    <!-- Secondary stats -->
-    <div class="row g-3 mb-3">
-      <div class="col-md-3 col-6">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center">
-            <h6 class="text-muted mb-0">Patients</h6>
-            <h4 class="mb-0">{{ stats.totals?.patients || 0 }}</h4>
-          </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Patients</h6>
+          <div class="summary-strip-value">{{ stats.totals?.patients || 0 }}</div>
         </div>
-      </div>
-      <div class="col-md-3 col-6">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center">
-            <h6 class="text-muted mb-0">Doctors</h6>
-            <h4 class="mb-0">{{ stats.totals?.doctors || 0 }}</h4>
-          </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Doctors</h6>
+          <div class="summary-strip-value">{{ stats.totals?.doctors || 0 }}</div>
         </div>
-      </div>
-      <div class="col-md-3 col-6">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center">
-            <h6 class="text-muted mb-0">Tests</h6>
-            <h4 class="mb-0">{{ stats.totals?.tests || 0 }}</h4>
-          </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Tests</h6>
+          <div class="summary-strip-value">{{ stats.totals?.tests || 0 }}</div>
         </div>
-      </div>
-      <div class="col-md-3 col-6">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center">
-            <h6 class="text-muted mb-0">Active Users</h6>
-            <h4 class="mb-0 text-success">{{ stats.users?.active || 0 }}</h4>
-          </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Active Users</h6>
+          <div class="summary-strip-value text-success">{{ stats.users?.active || 0 }}</div>
         </div>
       </div>
     </div>
 
     <!-- Charts -->
     <div class="row g-3">
-      <div class="col-md-4">
+      <div class="col-lg-3 col-md-6">
         <div class="card h-100">
           <div class="card-header bg-white"><h5 class="mb-0">Laboratories by Status</h5></div>
           <div class="card-body">
@@ -259,7 +225,7 @@
           </div>
         </div>
       </div>
-      <div class="col-md-8">
+      <div class="col-lg-3 col-md-6">
         <div class="card h-100">
           <div class="card-header bg-white"><h5 class="mb-0">Users by Role</h5></div>
           <div class="card-body">
@@ -269,17 +235,17 @@
           </div>
         </div>
       </div>
-      <div class="col-md-8">
+      <div class="col-lg-3 col-md-6">
         <div class="card h-100">
           <div class="card-header bg-white"><h5 class="mb-0">Top Laboratories by Users</h5></div>
           <div class="card-body">
             <div style="height: 200px;">
-              <canvas baseChart [data]="topLabsChartData" [options]="barChartOptions" [type]="topLabsChartType"></canvas>
+              <canvas baseChart [data]="topLabsChartData" [options]="horizontalBarChartOptions" [type]="topLabsChartType"></canvas>
             </div>
           </div>
         </div>
       </div>
-      <div class="col-md-4">
+      <div class="col-lg-3 col-md-6">
         <div class="card h-100">
           <div class="card-header bg-white"><h5 class="mb-0">User Activity</h5></div>
           <div class="card-body">

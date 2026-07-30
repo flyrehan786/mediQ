@@ -191,8 +191,27 @@ export class SuperAdminComponent implements OnInit {
     }]
   };
 
-  // Shared horizontal-bar options (identical to dashboard charts)
+  // Shared vertical-bar options
   public barChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: {
+          stepSize: 1
+        }
+      }
+    }
+  };
+
+  // Horizontal-bar options (Top Laboratories by Users)
+  public horizontalBarChartOptions: ChartConfiguration['options'] = {
     indexAxis: 'y',
     responsive: true,
     maintainAspectRatio: false,
@@ -414,7 +433,7 @@ export class SuperAdminComponent implements OnInit {
       datasets: [{ ...this.roleChartData.datasets[0], data: byRole.map((r: any) => r.count) }]
     };
 
-    const topLabs = res.topLabs || [];
+    const topLabs = (res.topLabs || []).slice(0, 5);
     this.topLabsChartData = {
       labels: topLabs.map((l: any) => l.name),
       datasets: [{ ...this.topLabsChartData.datasets[0], data: topLabs.map((l: any) => l.user_count) }]
