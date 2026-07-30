@@ -138,10 +138,10 @@ export class SuperAdminComponent implements OnInit {
   passwordError = '';
   passwordSuccess = '';
 
-  // ---------------- Charts (horizontal bars, matching the user dashboard) ----------------
-  // Labs by status
-  public labStatusChartType: 'bar' = 'bar';
-  public labStatusChartData: ChartData<'bar'> = {
+  // ---------------- Charts (horizontal bars / pie, matching the user dashboard) ----------------
+  // Labs by status - proportions fit a pie best
+  public labStatusChartType: 'pie' = 'pie';
+  public labStatusChartData: ChartData<'pie'> = {
     labels: ['Approved', 'Pending', 'Rejected'],
     datasets: [{
       data: [0, 0, 0],
@@ -165,28 +165,58 @@ export class SuperAdminComponent implements OnInit {
     }]
   };
 
-  // Top labs by users
+  // Top labs by users - one series per metric, each with its own color
   public topLabsChartType: 'bar' = 'bar';
   public topLabsChartData: ChartData<'bar'> = {
     labels: [],
+    datasets: [
+      { data: [], label: 'Users', backgroundColor: '#0d6efd', borderColor: '#0d6efd', borderWidth: 1 },
+      { data: [], label: 'Patients', backgroundColor: '#20c997', borderColor: '#20c997', borderWidth: 1 },
+      { data: [], label: 'Doctors', backgroundColor: '#6f42c1', borderColor: '#6f42c1', borderWidth: 1 },
+      { data: [], label: 'Orders', backgroundColor: '#fd7e14', borderColor: '#fd7e14', borderWidth: 1 }
+    ]
+  };
+
+  // New lab registrations over the last 6 months
+  public labGrowthChartType: 'line' = 'line';
+  public labGrowthChartData: ChartData<'line'> = {
+    labels: [],
     datasets: [{
       data: [],
-      label: 'Users',
-      backgroundColor: '#0d6efd',
+      label: 'New Labs',
+      fill: true,
+      tension: 0.4,
+      backgroundColor: 'rgba(13, 110, 253, 0.15)',
       borderColor: '#0d6efd',
-      borderWidth: 1
+      pointBackgroundColor: '#0d6efd',
+      pointBorderColor: '#fff',
+      pointRadius: 4,
+      pointHoverRadius: 6
     }]
   };
 
-  // Active vs inactive users
-  public userActivityChartType: 'bar' = 'bar';
-  public userActivityChartData: ChartData<'bar'> = {
+  // Active vs inactive users - proportion fits a pie best
+  public userActivityChartType: 'pie' = 'pie';
+  public userActivityChartData: ChartData<'pie'> = {
     labels: ['Active', 'Inactive'],
     datasets: [{
       data: [0, 0],
       label: 'Users',
       backgroundColor: ['#198754', '#6c757d'],
       borderColor: ['#198754', '#6c757d'],
+      borderWidth: 1
+    }]
+  };
+
+  // Orders by status (platform-wide) - proportion fits a pie best
+  public platformOrdersByStatusChartType: 'pie' = 'pie';
+  public platformOrdersByStatusChartData: ChartData<'pie'> = {
+    labels: [],
+    datasets: [{
+      data: [],
+      label: 'Orders',
+      backgroundColor: [],
+      borderColor: [],
       borderWidth: 1
     }]
   };
@@ -222,6 +252,71 @@ export class SuperAdminComponent implements OnInit {
     },
     scales: {
       x: {
+        beginAtZero: true,
+        ticks: {
+          stepSize: 1
+        }
+      }
+    }
+  };
+
+  // Horizontal grouped-bar options (multiple series per lab, each with a legend swatch)
+  public multiSeriesBarChartOptions: ChartConfiguration['options'] = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        position: 'bottom',
+        labels: { usePointStyle: true, pointStyle: 'circle' }
+      }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        ticks: {
+          stepSize: 1
+        }
+      }
+    }
+  };
+
+  // Pie chart options (proportion charts)
+  public pieChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        position: 'bottom',
+        labels: { usePointStyle: true, pointStyle: 'circle', padding: 14 }
+      },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => {
+            const data = ctx.dataset.data as number[];
+            const total = data.reduce((a, b) => a + (Number(b) || 0), 0);
+            const value = Number(ctx.parsed) || 0;
+            const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+            return ` ${ctx.label}: ${value} (${pct}%)`;
+          }
+        }
+      }
+    }
+  };
+
+  // Line chart options (trend over time)
+  public lineChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      y: {
         beginAtZero: true,
         ticks: {
           stepSize: 1
@@ -436,7 +531,18 @@ export class SuperAdminComponent implements OnInit {
     const topLabs = (res.topLabs || []).slice(0, 5);
     this.topLabsChartData = {
       labels: topLabs.map((l: any) => l.name),
-      datasets: [{ ...this.topLabsChartData.datasets[0], data: topLabs.map((l: any) => l.user_count) }]
+      datasets: [
+        { ...this.topLabsChartData.datasets[0], data: topLabs.map((l: any) => l.user_count || 0) },
+        { ...this.topLabsChartData.datasets[1], data: topLabs.map((l: any) => l.patient_count || 0) },
+        { ...this.topLabsChartData.datasets[2], data: topLabs.map((l: any) => l.doctor_count || 0) },
+        { ...this.topLabsChartData.datasets[3], data: topLabs.map((l: any) => l.order_count || 0) }
+      ]
+    };
+
+    const labGrowth = res.labGrowth || [];
+    this.labGrowthChartData = {
+      labels: labGrowth.map((g: any) => g.month),
+      datasets: [{ ...this.labGrowthChartData.datasets[0], data: labGrowth.map((g: any) => g.count) }]
     };
 
     this.userActivityChartData = {
@@ -444,6 +550,32 @@ export class SuperAdminComponent implements OnInit {
       datasets: [{
         ...this.userActivityChartData.datasets[0],
         data: [res.users?.active || 0, res.users?.inactive || 0]
+      }]
+    };
+
+    const statusColorMap: any = {
+      pending: '#ffc107',
+      sample_collected: '#0dcaf0',
+      in_progress: '#0d6efd',
+      completed: '#198754',
+      cancelled: '#dc3545'
+    };
+    const statusLabelMap: any = {
+      pending: 'Pending',
+      sample_collected: 'Sample Collected',
+      in_progress: 'In Progress',
+      completed: 'Completed',
+      cancelled: 'Cancelled'
+    };
+    const ordersByStatus = res.ordersByStatus || [];
+    const statusColors = ordersByStatus.map((s: any) => statusColorMap[s.status] || '#6c757d');
+    this.platformOrdersByStatusChartData = {
+      labels: ordersByStatus.map((s: any) => statusLabelMap[s.status] || s.status),
+      datasets: [{
+        ...this.platformOrdersByStatusChartData.datasets[0],
+        data: ordersByStatus.map((s: any) => s.count),
+        backgroundColor: statusColors,
+        borderColor: statusColors
       }]
     };
   }
@@ -490,6 +622,21 @@ export class SuperAdminComponent implements OnInit {
         this.loadLabOptions();
       },
       error: (err) => this.notify(err.error?.error || 'Failed to update lab', 'danger')
+    });
+  }
+
+  deleteLab(lab: any) {
+    if (!confirm(`Permanently delete "${lab.name}"? This cannot be undone.`)) {
+      return;
+    }
+    this.api.deleteAdminLab(lab.id).subscribe({
+      next: () => {
+        this.notify(`Lab "${lab.name}" deleted.`, 'success');
+        this.loadLabs();
+        this.loadStats();
+        this.loadLabOptions();
+      },
+      error: (err) => this.notify(err.error?.error || 'Failed to delete lab', 'danger')
     });
   }
 

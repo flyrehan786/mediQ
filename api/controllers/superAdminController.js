@@ -31,11 +31,15 @@ exports.getStats = async (req, res) => {
       ORDER BY count DESC
     `);
 
+    // Top labs by user count, with patient/doctor/order counts for a multi-series comparison.
     const [topLabs] = await db.query(`
-      SELECT l.id, l.name, COUNT(u.id) AS user_count
+      SELECT
+        l.id, l.name,
+        (SELECT COUNT(*) FROM users u WHERE u.lab_id = l.id AND u.role <> 'super_admin') AS user_count,
+        (SELECT COUNT(*) FROM patients p WHERE p.lab_id = l.id AND p.is_active = TRUE) AS patient_count,
+        (SELECT COUNT(*) FROM doctors d WHERE d.lab_id = l.id AND d.is_active = TRUE) AS doctor_count,
+        (SELECT COUNT(*) FROM patient_test_orders o WHERE o.lab_id = l.id) AS order_count
       FROM labs l
-      LEFT JOIN users u ON u.lab_id = l.id AND u.role <> 'super_admin'
-      GROUP BY l.id, l.name
       ORDER BY user_count DESC, l.name ASC
       LIMIT 6
     `);
@@ -45,6 +49,22 @@ exports.getStats = async (req, res) => {
     const [[doctorCount]]  = await db.query(`SELECT COUNT(*) AS c FROM doctors WHERE is_active = TRUE`);
     const [[testCount]]    = await db.query(`SELECT COUNT(*) AS c FROM tests WHERE is_active = TRUE`);
     const [[orderCount]]   = await db.query(`SELECT COUNT(*) AS c FROM patient_test_orders`);
+
+    // Orders by status, platform-wide.
+    const [ordersByStatus] = await db.query(`
+      SELECT status, COUNT(*) AS count
+      FROM patient_test_orders
+      GROUP BY status
+    `);
+
+    // New lab registrations per month, last 6 months, platform-wide.
+    const [labGrowth] = await db.query(`
+      SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, COUNT(*) AS count
+      FROM labs
+      WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+      GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+      ORDER BY month ASC
+    `);
 
     const totalUsers = Number(userStats.total_users) || 0;
     const activeUsers = Number(userStats.active_users) || 0;
@@ -62,13 +82,22 @@ exports.getStats = async (req, res) => {
         inactive: totalUsers - activeUsers,
         byRole: usersByRole.map(r => ({ role: r.role, count: Number(r.count) || 0 }))
       },
-      topLabs: topLabs.map(l => ({ id: l.id, name: l.name, user_count: Number(l.user_count) || 0 })),
+      topLabs: topLabs.map(l => ({
+        id: l.id,
+        name: l.name,
+        user_count: Number(l.user_count) || 0,
+        patient_count: Number(l.patient_count) || 0,
+        doctor_count: Number(l.doctor_count) || 0,
+        order_count: Number(l.order_count) || 0
+      })),
       totals: {
         patients: Number(patientCount.c) || 0,
         doctors: Number(doctorCount.c) || 0,
         tests: Number(testCount.c) || 0,
         orders: Number(orderCount.c) || 0
-      }
+      },
+      ordersByStatus: ordersByStatus.map(s => ({ status: s.status, count: Number(s.count) || 0 })),
+      labGrowth: labGrowth.map(g => ({ month: g.month, count: Number(g.count) || 0 }))
     });
   } catch (error) {
     console.error('Error fetching platform stats:', error);
@@ -103,8 +132,12 @@ exports.getAllLabs = async (req, res) => {
 
     const dataQuery = `
       SELECT
-        l.id, l.name, l.email, l.phone, l.address, l.registration_number, l.status,
-        (SELECT COUNT(*) FROM users u WHERE u.lab_id = l.id) AS user_count
+        l.id, l.name, l.email, l.phone, l.address, l.registration_number, l.status, l.created_at,
+        (SELECT COUNT(*) FROM users u WHERE u.lab_id = l.id) AS user_count,
+        (SELECT COUNT(*) FROM patients p WHERE p.lab_id = l.id) AS patient_count,
+        (SELECT COUNT(*) FROM doctors d WHERE d.lab_id = l.id) AS doctor_count,
+        (SELECT COUNT(*) FROM tests t WHERE t.lab_id = l.id) AS test_count,
+        (SELECT COUNT(*) FROM patient_test_orders o WHERE o.lab_id = l.id) AS order_count
       FROM labs l
       ${whereClause}
       ORDER BY l.id DESC
@@ -168,6 +201,47 @@ exports.updateLabStatus = async (req, res) => {
   } catch (error) {
     console.error('Error updating lab status:', error);
     res.status(500).json({ error: 'Failed to update lab status' });
+  }
+};
+
+// Permanently remove a lab. Blocked while any tenant data still references it.
+exports.deleteLab = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const [labs] = await db.query('SELECT id, name FROM labs WHERE id = ?', [id]);
+    if (labs.length === 0) {
+      return res.status(404).json({ error: 'Lab not found' });
+    }
+
+    const dependentTables = [
+      { table: 'users', label: 'users' },
+      { table: 'patients', label: 'patients' },
+      { table: 'doctors', label: 'doctors' },
+      { table: 'tests', label: 'tests' },
+      { table: 'test_categories', label: 'test categories' },
+      { table: 'patient_test_orders', label: 'orders' }
+    ];
+
+    const blockers = [];
+    for (const dep of dependentTables) {
+      const [[row]] = await db.query(`SELECT COUNT(*) AS c FROM ${dep.table} WHERE lab_id = ?`, [id]);
+      if (Number(row.c) > 0) {
+        blockers.push(`${Number(row.c)} ${dep.label}`);
+      }
+    }
+
+    if (blockers.length > 0) {
+      return res.status(400).json({
+        error: `Cannot delete "${labs[0].name}" — it still has ${blockers.join(', ')}. Remove or reassign that data first.`
+      });
+    }
+
+    await db.query('DELETE FROM labs WHERE id = ?', [id]);
+    res.json({ success: true, message: 'Lab deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting lab:', error);
+    res.status(500).json({ error: 'Failed to delete lab' });
   }
 };
 

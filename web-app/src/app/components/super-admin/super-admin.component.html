@@ -215,42 +215,65 @@
 
     <!-- Charts -->
     <div class="row g-3">
-      <div class="col-lg-3 col-md-6">
+      <div class="col-lg-4">
         <div class="card h-100">
           <div class="card-header bg-white"><h5 class="mb-0">Laboratories by Status</h5></div>
           <div class="card-body">
-            <div style="height: 200px;">
-              <canvas baseChart [data]="labStatusChartData" [options]="barChartOptions" [type]="labStatusChartType"></canvas>
+            <div style="height: 260px;">
+              <canvas baseChart [data]="labStatusChartData" [options]="pieChartOptions" [type]="labStatusChartType"></canvas>
             </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6">
+      <div class="col-lg-4">
         <div class="card h-100">
           <div class="card-header bg-white"><h5 class="mb-0">Users by Role</h5></div>
           <div class="card-body">
-            <div style="height: 200px;">
-              <canvas baseChart [data]="roleChartData" [options]="barChartOptions" [type]="roleChartType"></canvas>
+            <div style="height: 260px;">
+              <canvas baseChart [data]="roleChartData" [options]="horizontalBarChartOptions" [type]="roleChartType"></canvas>
             </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6">
+      <div class="col-lg-4">
         <div class="card h-100">
-          <div class="card-header bg-white"><h5 class="mb-0">Top Laboratories by Users</h5></div>
+          <div class="card-header bg-white"><h5 class="mb-0">Top Laboratories</h5></div>
           <div class="card-body">
-            <div style="height: 200px;">
-              <canvas baseChart [data]="topLabsChartData" [options]="horizontalBarChartOptions" [type]="topLabsChartType"></canvas>
+            <div style="height: 260px;">
+              <canvas baseChart [data]="topLabsChartData" [options]="multiSeriesBarChartOptions" [type]="topLabsChartType"></canvas>
             </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6">
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header bg-white"><h5 class="mb-0">New Lab Registrations (6 Months)</h5></div>
+          <div class="card-body">
+            <div style="height: 260px;">
+              <canvas baseChart [data]="labGrowthChartData" [options]="lineChartOptions" [type]="labGrowthChartType"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
         <div class="card h-100">
           <div class="card-header bg-white"><h5 class="mb-0">User Activity</h5></div>
           <div class="card-body">
-            <div style="height: 200px;">
-              <canvas baseChart [data]="userActivityChartData" [options]="barChartOptions" [type]="userActivityChartType"></canvas>
+            <div style="height: 260px;">
+              <canvas baseChart [data]="userActivityChartData" [options]="pieChartOptions" [type]="userActivityChartType"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header bg-white"><h5 class="mb-0">Orders by Status</h5></div>
+          <div class="card-body">
+            <div *ngIf="platformOrdersByStatusChartData.labels?.length" style="height: 260px;">
+              <canvas baseChart [data]="platformOrdersByStatusChartData" [options]="pieChartOptions" [type]="platformOrdersByStatusChartType"></canvas>
+            </div>
+            <div *ngIf="!platformOrdersByStatusChartData.labels?.length" class="text-center text-muted py-4">
+              No data available
             </div>
           </div>
         </div>
@@ -284,20 +307,28 @@
           <table class="table table-bordered table-hover align-middle mb-0">
             <thead>
               <tr>
-                <th>Lab</th><th>Contact</th><th>Reg #</th><th>Users</th><th>Status</th><th class="text-end">Actions</th>
+                <th>Lab</th><th>Email</th><th>Phone</th><th>Address</th><th>Reg #</th>
+                <th class="text-center">Users</th><th class="text-center">Patients</th>
+                <th class="text-center">Doctors</th><th class="text-center">Tests</th>
+                <th class="text-center">Orders</th><th>Registered</th><th>Status</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngIf="labsLoading"><td colspan="6" class="text-center py-4">Loading...</td></tr>
-              <tr *ngIf="!labsLoading && labs.length === 0"><td colspan="6" class="text-center py-4 text-muted">No labs found.</td></tr>
+              <tr *ngIf="labsLoading"><td colspan="13" class="text-center py-4">Loading...</td></tr>
+              <tr *ngIf="!labsLoading && labs.length === 0"><td colspan="13" class="text-center py-4 text-muted">No labs found.</td></tr>
               <tr *ngFor="let lab of labs">
-                <td>
-                  <div class="fw-semibold">{{ lab.name }}</div>
-                  <small class="text-muted">{{ lab.address }}</small>
-                </td>
-                <td><div>{{ lab.email }}</div><small class="text-muted">{{ lab.phone }}</small></td>
+                <td class="fw-semibold">{{ lab.name }}</td>
+                <td>{{ lab.email || '-' }}</td>
+                <td>{{ lab.phone || '-' }}</td>
+                <td>{{ lab.address || '-' }}</td>
                 <td>{{ lab.registration_number || '-' }}</td>
-                <td>{{ lab.user_count }}</td>
+                <td class="text-center">{{ lab.user_count }}</td>
+                <td class="text-center">{{ lab.patient_count }}</td>
+                <td class="text-center">{{ lab.doctor_count }}</td>
+                <td class="text-center">{{ lab.test_count }}</td>
+                <td class="text-center">{{ lab.order_count }}</td>
+                <td>{{ lab.created_at | date:'mediumDate' }}</td>
                 <td>
                   <span class="badge"
                         [class.bg-warning]="lab.status === 'pending'"
@@ -308,7 +339,10 @@
                 <td class="text-end">
                   <button *ngIf="lab.status !== 'approved'" class="btn btn-sm btn-success me-1" (click)="setLabStatus(lab, 'approved')">Approve</button>
                   <button *ngIf="lab.status !== 'rejected'" class="btn btn-sm btn-danger me-1" (click)="setLabStatus(lab, 'rejected')">Reject</button>
-                  <button *ngIf="lab.status !== 'pending'" class="btn btn-sm btn-secondary" (click)="setLabStatus(lab, 'pending')">Set Pending</button>
+                  <button *ngIf="lab.status !== 'pending'" class="btn btn-sm btn-secondary me-1" (click)="setLabStatus(lab, 'pending')">Set Pending</button>
+                  <button class="btn btn-sm btn-outline-danger" title="Permanently delete this lab" (click)="deleteLab(lab)">
+                    <i class="bi bi-trash"></i>
+                  </button>
                 </td>
               </tr>
             </tbody>
@@ -756,43 +790,33 @@
       </div>
     </div>
 
-    <!-- Summary cards -->
-    <div class="row g-3 mb-3">
-      <div class="col-12 col-md-4">
-        <div class="card h-100"><div class="card-body d-flex justify-content-between align-items-center">
-          <h6 class="text-muted mb-0">Total Received</h6>
-          <h3 class="mb-0 text-success">Rs.{{ paymentsSummary.totalAmount | number:'1.0-2' }}</h3>
-        </div></div>
-      </div>
-      <div class="col-12 col-md-4">
-        <div class="card h-100"><div class="card-body d-flex justify-content-between align-items-center">
-          <h6 class="text-muted mb-0">Transactions</h6>
-          <h3 class="mb-0 text-primary">{{ paymentsSummary.totalCount | number }}</h3>
-        </div></div>
-      </div>
-      <div class="col-12 col-md-4">
-        <div class="card h-100"><div class="card-body d-flex justify-content-between align-items-center">
-          <h6 class="text-muted mb-0">Cash</h6>
-          <h3 class="mb-0 text-success">Rs.{{ paymentsSummary.cash | number:'1.0-2' }}</h3>
-        </div></div>
-      </div>
-      <div class="col-12 col-md-4">
-        <div class="card h-100"><div class="card-body d-flex justify-content-between align-items-center">
-          <h6 class="text-muted mb-0">Card</h6>
-          <h3 class="mb-0 text-info">Rs.{{ paymentsSummary.card | number:'1.0-2' }}</h3>
-        </div></div>
-      </div>
-      <div class="col-12 col-md-4">
-        <div class="card h-100"><div class="card-body d-flex justify-content-between align-items-center">
-          <h6 class="text-muted mb-0">UPI</h6>
-          <h3 class="mb-0 text-warning">Rs.{{ paymentsSummary.upi | number:'1.0-2' }}</h3>
-        </div></div>
-      </div>
-      <div class="col-12 col-md-4">
-        <div class="card h-100"><div class="card-body d-flex justify-content-between align-items-center">
-          <h6 class="text-muted mb-0">Bank / Ins.</h6>
-          <h3 class="mb-0 text-secondary">Rs.{{ (paymentsSummary.bank_transfer + paymentsSummary.insurance) | number:'1.0-2' }}</h3>
-        </div></div>
+    <!-- Summary strip -->
+    <div class="card mb-3 summary-strip-card">
+      <div class="card-body summary-strip">
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Total Received</h6>
+          <div class="summary-strip-value text-success">Rs.{{ paymentsSummary.totalAmount | number:'1.0-2' }}</div>
+        </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Transactions</h6>
+          <div class="summary-strip-value">{{ paymentsSummary.totalCount | number }}</div>
+        </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Cash</h6>
+          <div class="summary-strip-value text-success">Rs.{{ paymentsSummary.cash | number:'1.0-2' }}</div>
+        </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Card</h6>
+          <div class="summary-strip-value text-info">Rs.{{ paymentsSummary.card | number:'1.0-2' }}</div>
+        </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">UPI</h6>
+          <div class="summary-strip-value text-warning">Rs.{{ paymentsSummary.upi | number:'1.0-2' }}</div>
+        </div>
+        <div class="summary-strip-item">
+          <h6 class="text-muted mb-1">Bank / Ins.</h6>
+          <div class="summary-strip-value text-secondary">Rs.{{ (paymentsSummary.bank_transfer + paymentsSummary.insurance) | number:'1.0-2' }}</div>
+        </div>
       </div>
     </div>
 

@@ -265,6 +265,10 @@ export class ApiService {
     return this.http.patch(`${environment.apiUrl}/admin/labs/${id}/status`, { status });
   }
 
+  deleteAdminLab(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/admin/labs/${id}`);
+  }
+
   getAdminUsers(params?: any): Observable<any> {
     let httpParams = new HttpParams();
     if (params) {

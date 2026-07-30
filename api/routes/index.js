@@ -137,6 +137,7 @@ router.get('/admin/stats', auth, superAdminOnly, superAdminController.getStats);
 router.get('/admin/labs', auth, superAdminOnly, superAdminController.getAllLabs);
 router.get('/admin/labs/:id', auth, superAdminOnly, superAdminController.getLabById);
 router.patch('/admin/labs/:id/status', auth, superAdminOnly, superAdminController.updateLabStatus);
+router.delete('/admin/labs/:id', auth, superAdminOnly, superAdminController.deleteLab);
 
 router.get('/admin/users', auth, superAdminOnly, superAdminController.getAllUsers);
 router.post('/admin/users', auth, superAdminOnly, superAdminController.createUser);
