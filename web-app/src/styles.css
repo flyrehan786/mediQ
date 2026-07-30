@@ -235,17 +235,37 @@ body {
   border-color: #343a40;
 }
 
-[data-bs-theme="dark"] .theme-toggle {
-  color: #ffc107;
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  color: #6366f1;
+  text-decoration: none;
+  transition: color 0.25s;
 }
 
-.theme-toggle {
-  color: #495057;
-  border: none;
-  text-decoration: none;
+.theme-toggle-icon {
+  transition: transform 0.4s ease;
 }
 
 .theme-toggle:hover {
-  color: #0d6efd;
+  color: #4f46e5;
+}
+
+.theme-toggle:hover .theme-toggle-icon {
+  transform: rotate(-15deg) scale(1.1);
+}
+
+[data-bs-theme="dark"] .theme-toggle {
+  color: #fbbf24;
+}
+
+[data-bs-theme="dark"] .theme-toggle:hover {
+  color: #fcd34d;
+}
+
+[data-bs-theme="dark"] .theme-toggle:hover .theme-toggle-icon {
+  transform: rotate(15deg) scale(1.1);
 }
 

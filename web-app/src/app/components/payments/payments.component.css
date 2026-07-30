@@ -5,3 +5,33 @@
 .stat-card .text-uppercase {
   letter-spacing: 0.3px;
 }
+
+/* Single strip card holding all summary stats in one row */
+.summary-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2rem;
+  overflow-x: auto;
+}
+
+.summary-strip-item {
+  flex: 1 1 0;
+  min-width: 110px;
+}
+
+.summary-strip-item h6 {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.summary-strip-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .summary-strip-item {
+    flex: 0 0 45%;
+  }
+}

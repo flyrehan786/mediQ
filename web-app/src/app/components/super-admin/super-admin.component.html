@@ -74,7 +74,7 @@
                   (click)="themeService.toggleTheme()"
                   [title]="(themeService.theme$ | async) === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
                   aria-label="Toggle theme">
-            <i class="bi fs-5" [ngClass]="(themeService.theme$ | async) === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'"></i>
+            <i class="bi fs-6 theme-toggle-icon" [ngClass]="(themeService.theme$ | async) === 'dark' ? 'bi-brightness-high' : 'bi-moon-stars'"></i>
           </button>
         </li>
         <li class="nav-item dropdown">

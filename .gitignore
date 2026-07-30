@@ -25,10 +25,10 @@ build/
 Thumbs.db
 
 # Angular
-frontend/.angular/
-frontend/dist/
-frontend/tmp/
-frontend/out-tsc/
+web-app/.angular/
+web-app/dist/
+web-app/tmp/
+web-app/out-tsc/
 
 # Test coverage
 coverage/
