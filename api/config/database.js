@@ -8,11 +8,11 @@ const hasCaFile = fs.existsSync(caPath);
 const caCert = hasCaFile ? fs.readFileSync(caPath, 'utf8') : undefined;
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || 'root',
+  host: process.env.DB_HOST || 'mysql-3b923478-mediqkafka.h.aivencloud.com',
+  user: process.env.DB_USER || 'avnadmin',
+  password: process.env.DB_PASSWORD || 'AVNS_WAuFyVL7egSZlkBmINt',
   database: process.env.DB_NAME || 'lab_management',
-  port: process.env.DB_PORT || 3306,
+  port: process.env.DB_PORT || 27964,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
