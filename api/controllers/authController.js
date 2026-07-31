@@ -30,7 +30,7 @@ exports.login = async (req, res) => {
       const token = jwt.sign(
         { id: user.id, username: user.username, role: user.role },
         (process.env.JWT_SECRET || 'your_jwt_secret_key_here_change_in_production'),
-        { expiresIn: process.env.JWT_EXPIRE }
+        { expiresIn: process.env.JWT_EXPIRE || '7d' }
       );
 
       return res.json({
@@ -64,7 +64,7 @@ exports.login = async (req, res) => {
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role, lab_id: user.lab_id },
       (process.env.JWT_SECRET || 'your_jwt_secret_key_here_change_in_production'),
-      { expiresIn: process.env.JWT_EXPIRE }
+      { expiresIn: process.env.JWT_EXPIRE || '7d' }
     );
 
     res.json({
