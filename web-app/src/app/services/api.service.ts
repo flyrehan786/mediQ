@@ -201,12 +201,28 @@ export class ApiService {
     return this.http.post(`${environment.apiUrl}/orders`, data);
   }
 
+  updateOrder(id: number, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/orders/${id}`, data);
+  }
+
   updateOrderStatus(id: number, status: string): Observable<any> {
     return this.http.put(`${environment.apiUrl}/orders/${id}/status`, { status });
   }
 
+  deleteOrder(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/orders/${id}`);
+  }
+
   addPayment(data: any): Observable<any> {
     return this.http.post(`${environment.apiUrl}/payments`, data);
+  }
+
+  updatePayment(id: number, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/payments/${id}`, data);
+  }
+
+  deletePayment(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/payments/${id}`);
   }
 
   getPayments(params?: any): Observable<any> {

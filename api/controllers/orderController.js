@@ -209,6 +209,91 @@ exports.createOrder = async (req, res) => {
   }
 };
 
+exports.updateOrder = async (req, res) => {
+  try {
+    const { doctor_id, priority, discount, notes } = req.body;
+    const labId = req.lab_id;
+
+    let orderQuery = 'SELECT total_amount, paid_amount FROM patient_test_orders WHERE id = ?';
+    const orderParams = [req.params.id];
+    if (labId) {
+      orderQuery += ' AND lab_id = ?';
+      orderParams.push(labId);
+    }
+    const [orderRows] = await db.query(orderQuery, orderParams);
+    if (orderRows.length === 0) {
+      return res.status(404).json({ error: 'Order not found or you do not have permission to update it.' });
+    }
+
+    const totalAmount = parseFloat(orderRows[0].total_amount);
+    const paidAmount = parseFloat(orderRows[0].paid_amount);
+    const newDiscount = discount !== undefined && discount !== null ? parseFloat(discount) : 0;
+
+    if (isNaN(newDiscount) || newDiscount < 0 || newDiscount > totalAmount) {
+      return res.status(400).json({ error: 'Discount must be between 0 and the order total.' });
+    }
+
+    const finalAmount = totalAmount - newDiscount;
+    let payment_status = 'partial';
+    if (paidAmount <= 0) {
+      payment_status = 'unpaid';
+    } else if (paidAmount >= finalAmount) {
+      payment_status = 'paid';
+    }
+
+    let query = `UPDATE patient_test_orders SET doctor_id = ?, priority = ?, discount = ?, notes = ?, payment_status = ? WHERE id = ?`;
+    const params = [doctor_id || null, priority || 'normal', newDiscount, notes || null, payment_status, req.params.id];
+
+    if (labId) {
+      query += ' AND lab_id = ?';
+      params.push(labId);
+    }
+
+    const [result] = await db.query(query, params);
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Order not found or you do not have permission to update it.' });
+    }
+
+    res.json({ message: 'Order updated successfully' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.deleteOrder = async (req, res) => {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const labId = req.lab_id;
+
+    let checkQuery = 'SELECT id FROM patient_test_orders WHERE id = ?';
+    const checkParams = [req.params.id];
+    if (labId) {
+      checkQuery += ' AND lab_id = ?';
+      checkParams.push(labId);
+    }
+    const [orderRows] = await connection.query(checkQuery, checkParams);
+    if (orderRows.length === 0) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Order not found or you do not have permission to delete it.' });
+    }
+
+    // `payments.order_id` has no cascading FK, so payments must be removed explicitly.
+    // Order items and their test results cascade automatically via FK ON DELETE CASCADE.
+    await connection.query('DELETE FROM payments WHERE order_id = ?', [req.params.id]);
+    await connection.query('DELETE FROM patient_test_orders WHERE id = ?', [req.params.id]);
+
+    await connection.commit();
+    res.json({ message: 'Order and all related data permanently deleted' });
+  } catch (error) {
+    await connection.rollback();
+    res.status(500).json({ error: error.message });
+  } finally {
+    connection.release();
+  }
+};
+
 exports.updateOrderStatus = async (req, res) => {
   try {
     const { status } = req.body;
@@ -399,5 +484,97 @@ exports.getAllPayments = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+};
+
+// Recomputes an order's paid_amount/payment_status from its current payments. Must run inside
+// the caller's transaction so it stays consistent with whatever payment change triggered it.
+async function recalculateOrderPayments(connection, orderId) {
+  const [[order]] = await connection.query('SELECT total_amount, discount FROM patient_test_orders WHERE id = ?', [orderId]);
+  if (!order) return;
+
+  const [[sumRow]] = await connection.query('SELECT COALESCE(SUM(amount), 0) as total_paid FROM payments WHERE order_id = ?', [orderId]);
+  const paidAmount = parseFloat(sumRow.total_paid);
+  const finalAmount = parseFloat(order.total_amount) - parseFloat(order.discount);
+
+  let payment_status = 'partial';
+  if (paidAmount <= 0) {
+    payment_status = 'unpaid';
+  } else if (paidAmount >= finalAmount) {
+    payment_status = 'paid';
+  }
+
+  await connection.query('UPDATE patient_test_orders SET paid_amount = ?, payment_status = ? WHERE id = ?', [paidAmount, payment_status, orderId]);
+}
+
+exports.updatePayment = async (req, res) => {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const { amount, payment_method, transaction_id, notes } = req.body;
+    const labId = req.lab_id;
+
+    if (!amount || parseFloat(amount) <= 0) {
+      await connection.rollback();
+      return res.status(400).json({ error: 'Amount must be greater than 0' });
+    }
+
+    let checkQuery = 'SELECT order_id FROM payments WHERE id = ?';
+    const checkParams = [req.params.id];
+    if (labId) {
+      checkQuery += ' AND lab_id = ?';
+      checkParams.push(labId);
+    }
+    const [paymentRows] = await connection.query(checkQuery, checkParams);
+    if (paymentRows.length === 0) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Payment not found or you do not have permission to update it.' });
+    }
+
+    await connection.query(
+      'UPDATE payments SET amount = ?, payment_method = ?, transaction_id = ?, notes = ? WHERE id = ?',
+      [amount, payment_method, transaction_id, notes, req.params.id]
+    );
+
+    await recalculateOrderPayments(connection, paymentRows[0].order_id);
+    await connection.commit();
+
+    res.json({ message: 'Payment updated successfully' });
+  } catch (error) {
+    await connection.rollback();
+    res.status(500).json({ error: error.message });
+  } finally {
+    connection.release();
+  }
+};
+
+exports.deletePayment = async (req, res) => {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const labId = req.lab_id;
+
+    let checkQuery = 'SELECT order_id FROM payments WHERE id = ?';
+    const checkParams = [req.params.id];
+    if (labId) {
+      checkQuery += ' AND lab_id = ?';
+      checkParams.push(labId);
+    }
+    const [paymentRows] = await connection.query(checkQuery, checkParams);
+    if (paymentRows.length === 0) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Payment not found or you do not have permission to delete it.' });
+    }
+
+    await connection.query('DELETE FROM payments WHERE id = ?', [req.params.id]);
+    await recalculateOrderPayments(connection, paymentRows[0].order_id);
+    await connection.commit();
+
+    res.json({ message: 'Payment permanently deleted' });
+  } catch (error) {
+    await connection.rollback();
+    res.status(500).json({ error: error.message });
+  } finally {
+    connection.release();
   }
 };

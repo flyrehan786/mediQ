@@ -110,9 +110,13 @@ router.delete('/appointments/:id', auth, authorize('admin'), appointmentControll
 router.get('/orders', auth, orderController.getAllOrders);
 router.get('/orders/:id', auth, orderController.getOrderById);
 router.post('/orders', auth, orderController.createOrder);
+router.put('/orders/:id', auth, orderController.updateOrder);
 router.put('/orders/:id/status', auth, orderController.updateOrderStatus);
+router.delete('/orders/:id', auth, authorize('admin'), orderController.deleteOrder);
 router.get('/payments', auth, orderController.getAllPayments);
 router.post('/payments', auth, orderController.addPayment);
+router.put('/payments/:id', auth, orderController.updatePayment);
+router.delete('/payments/:id', auth, authorize('admin'), orderController.deletePayment);
 
 // Result routes
 router.post('/results', auth, authorize('admin', 'lab_technician'), resultController.addResult);
