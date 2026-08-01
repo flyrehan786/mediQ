@@ -133,21 +133,20 @@ exports.createOrder = async (req, res) => {
     }
     console.log(req.body);
 
-    // Generate order number scoped to this lab so each tenant has its own
-    // independent sequence and numbers remain globally unique via the composite
-    // (lab_id, order_number) unique key added in migration 002.
-    const [lastOrder] = await connection.query(
-      'SELECT order_number FROM patient_test_orders WHERE lab_id = ? ORDER BY id DESC LIMIT 1',
-      [lab_id]
-    );
-    let orderNumber = 'ORD0001';
-    if (lastOrder.length > 0) {
-      const lastNum = parseInt(lastOrder[0].order_number.replace('ORD', ''));
-      orderNumber = 'ORD' + String(lastNum + 1).padStart(4, '0');
+    if (!tests || !Array.isArray(tests) || tests.length === 0) {
+      await connection.rollback();
+      return res.status(400).json({ error: 'Please include at least one test in the order.' });
     }
 
+    // Generate order number globally so duplicates are avoided if a unique index exists on order_number.
+    const [maxOrderResult] = await connection.query(
+      `SELECT MAX(CAST(SUBSTRING(order_number, 4) AS UNSIGNED)) as max_number FROM patient_test_orders`
+    );
+    const lastNum = maxOrderResult[0]?.max_number || 0;
+    const orderNumber = 'ORD' + String(lastNum + 1).padStart(4, '0');
+
     // Calculate total
-    const total_amount = tests.reduce((sum, test) => sum + parseFloat(test.price), 0);
+    const total_amount = tests.reduce((sum, test) => sum + (parseFloat(test.price) || 0), 0);
 
     const [orderResult] = await connection.query(
       `INSERT INTO patient_test_orders (order_number, patient_id, doctor_id, priority, total_amount, discount, notes, created_by, lab_id) 
@@ -173,6 +172,9 @@ exports.createOrder = async (req, res) => {
     });
   } catch (error) {
     await connection.rollback();
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'A duplicate order number was generated. Please retry.' });
+    }
     res.status(500).json({ error: error.message });
   } finally {
     connection.release();

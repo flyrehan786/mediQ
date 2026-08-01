@@ -74,15 +74,12 @@ exports.createTest = async (req, res) => {
       return res.status(400).json({ error: 'Lab ID is required' });
     }
 
-    // Generate test code
-    const [lastTest] = await db.query('SELECT test_code FROM tests WHERE lab_id = ? ORDER BY id DESC LIMIT 1', [lab_id]);
-    let testCode = 'TEST0001';
-    if (lastTest.length > 0 && lastTest[0].test_code) {
-      const lastCode = parseInt(lastTest[0].test_code.replace('TEST', ''));
-      if (!isNaN(lastCode)) {
-        testCode = 'TEST' + String(lastCode + 1).padStart(4, '0');
-      }
-    }
+    // Generate test code globally so duplicate codes are avoided if the database enforces a unique test_code.
+    const [maxCodeResult] = await db.query(
+      `SELECT MAX(CAST(SUBSTRING(test_code, 5) AS UNSIGNED)) as max_code FROM tests`
+    );
+    const lastCode = maxCodeResult[0]?.max_code || 0;
+    const testCode = 'TEST' + String(lastCode + 1).padStart(4, '0');
 
     const [result] = await db.query(
       `INSERT INTO tests (test_code, name, category_id, description, price, normal_range, unit, sample_type, preparation_instructions, turnaround_time, lab_id) 
@@ -92,6 +89,9 @@ exports.createTest = async (req, res) => {
 
     res.status(201).json({ message: 'Test created successfully', id: result.insertId, test_code: testCode });
   } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'A test with this code already exists. Please retry.' });
+    }
     res.status(500).json({ error: error.message });
   }
 };
