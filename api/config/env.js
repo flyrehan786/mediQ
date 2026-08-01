@@ -23,7 +23,7 @@ module.exports = {
   },
 
   jwt: {
-    secret: process.env.JWT_SECRET,
+    secret: process.env.JWT_SECRET || '03e2770a46e460eaa51f23188fe1ff7c3559d681e4af15166e529f518fddeef0e22ec41d9d3e8792f1fdd8e19374dc99',
     expiresIn: process.env.JWT_EXPIRE || '7d'
   },
 
