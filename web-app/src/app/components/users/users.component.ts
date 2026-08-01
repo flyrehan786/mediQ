@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { ToastService } from '../../services/toast.service';
 
 declare var bootstrap: any;
 
@@ -32,9 +33,12 @@ export class UsersComponent implements OnInit {
     { value: 'doctor', label: 'Doctor' }
   ];
 
+  saving = false;
+
   constructor(
     private apiService: ApiService,
-    private formBuilder: FormBuilder
+    private formBuilder: FormBuilder,
+    private toastService: ToastService
   ) { }
 
   ngOnInit() {
@@ -81,7 +85,6 @@ export class UsersComponent implements OnInit {
       error: (error) => {
         console.error('Error loading users:', error);
         this.loading = false;
-        alert('Failed to load users');
       }
     });
   }
@@ -122,42 +125,49 @@ export class UsersComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.userForm.invalid) {
-      Object.keys(this.userForm.controls).forEach(key => {
-        this.userForm.get(key)?.markAsTouched();
-      });
+    if (this.userForm.invalid || this.saving) {
+      if (this.userForm.invalid) {
+        Object.keys(this.userForm.controls).forEach(key => {
+          this.userForm.get(key)?.markAsTouched();
+        });
+        this.toastService.warning('Please fill all required fields');
+      }
       return;
     }
 
     const formData = this.userForm.value;
-    
+
     // Remove password if empty in edit mode
     if (this.editMode && !formData.password) {
       delete formData.password;
     }
 
+    this.saving = true;
+
     if (this.editMode && this.selectedUserId) {
       this.apiService.updateUser(this.selectedUserId, formData).subscribe({
         next: () => {
-          alert('User updated successfully');
+          this.saving = false;
+          this.toastService.success('User updated successfully');
           this.closeModal();
           this.loadUsers();
         },
         error: (error) => {
+          this.saving = false;
           console.error('Error updating user:', error);
-          alert(error.error?.error || 'Failed to update user');
         }
       });
     } else {
       this.apiService.createUser(formData).subscribe({
         next: () => {
-          alert('User created successfully');
+          this.saving = false;
+          this.toastService.success('User created successfully');
           this.closeModal();
           this.loadUsers();
         },
         error: (error) => {
+          this.saving = false;
           console.error('Error creating user:', error);
-          alert(error.error?.error || 'Failed to create user');
         }
       });
     }
@@ -165,19 +175,18 @@ export class UsersComponent implements OnInit {
 
   deleteUser(user: any) {
     if (user.id === 1) {
-      alert('Cannot delete the default admin user');
+      this.toastService.warning('Cannot delete the default admin user');
       return;
     }
 
     if (confirm(`Are you sure you want to deactivate user "${user.username}"?`)) {
       this.apiService.deleteUser(user.id).subscribe({
         next: () => {
-          alert('User deactivated successfully');
+          this.toastService.success('User deactivated successfully');
           this.loadUsers();
         },
         error: (error) => {
           console.error('Error deleting user:', error);
-          alert('Failed to delete user');
         }
       });
     }
@@ -185,7 +194,7 @@ export class UsersComponent implements OnInit {
 
   toggleUserStatus(user: any) {
     if (user.id === 1) {
-      alert('Cannot deactivate the default admin user');
+      this.toastService.warning('Cannot deactivate the default admin user');
       return;
     }
 
@@ -193,12 +202,11 @@ export class UsersComponent implements OnInit {
     if (confirm(`Are you sure you want to ${action} user "${user.username}"?`)) {
       this.apiService.toggleUserStatus(user.id).subscribe({
         next: () => {
-          alert(`User ${action}d successfully`);
+          this.toastService.success(`User ${action}d successfully`);
           this.loadUsers();
         },
         error: (error) => {
           console.error('Error toggling user status:', error);
-          alert('Failed to update user status');
         }
       });
     }

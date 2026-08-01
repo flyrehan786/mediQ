@@ -1,8 +1,9 @@
 const db = require('../config/database');
+const { resolveLabId } = require('../middleware/auth');
 
 exports.getAllCategoriesForDropdown = async (req, res) => {
   try {
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     let query = 'SELECT id, name FROM test_categories WHERE is_active = TRUE';
     const params = [];
 
@@ -23,7 +24,7 @@ exports.getAllCategoriesForDropdown = async (req, res) => {
 exports.getAllCategories = async (req, res) => {
   try {
     const { page = 1, limit = 10, search } = req.query;
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     const offset = (page - 1) * limit;
 
     let whereClause = 'WHERE is_active = TRUE';
@@ -58,10 +59,13 @@ exports.getAllCategories = async (req, res) => {
 exports.createCategory = async (req, res) => {
   try {
     const { name } = req.body;
-    const lab_id = req.body.lab_id || req.lab_id;
+    const lab_id = resolveLabId(req, req.body.lab_id);
 
     if (!lab_id) {
       return res.status(400).json({ error: 'Lab ID is required' });
+    }
+    if (!name) {
+      return res.status(400).json({ error: 'Name is required' });
     }
 
     const [result] = await db.query(

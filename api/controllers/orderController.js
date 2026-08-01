@@ -1,10 +1,12 @@
 const db = require('../config/database');
 const emailService = require('../services/emailService');
+const { resolveLabId } = require('../middleware/auth');
+const { generateTenantNumber } = require('../utils/tenantId');
 
 exports.getAllOrders = async (req, res) => {
   try {
     const { status, payment_status, search, page = 1, limit = 10, dateFrom, dateTo } = req.query;
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     const offset = (page - 1) * limit;
 
     let baseQuery = `FROM patient_test_orders o
@@ -124,43 +126,68 @@ exports.createOrder = async (req, res) => {
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
-    console.log('begin-transaction');
     const { patient_id, doctor_id, priority, notes, tests, discount = 0 } = req.body;
-    const lab_id = req.body.lab_id || req.lab_id;
+    const lab_id = resolveLabId(req, req.body.lab_id);
 
     if (!lab_id) {
+      await connection.rollback();
       return res.status(400).json({ error: 'Lab ID is required' });
     }
-    console.log(req.body);
+    if (!patient_id) {
+      await connection.rollback();
+      return res.status(400).json({ error: 'Patient is required' });
+    }
 
     if (!tests || !Array.isArray(tests) || tests.length === 0) {
       await connection.rollback();
       return res.status(400).json({ error: 'Please include at least one test in the order.' });
     }
 
-    // Generate order number globally so duplicates are avoided if a unique index exists on order_number.
-    const [maxOrderResult] = await connection.query(
-      `SELECT MAX(CAST(SUBSTRING(order_number, 4) AS UNSIGNED)) as max_number FROM patient_test_orders`
-    );
-    const lastNum = maxOrderResult[0]?.max_number || 0;
-    const orderNumber = 'ORD' + String(lastNum + 1).padStart(4, '0');
+    const [labRows] = await connection.query('SELECT name FROM labs WHERE id = ?', [lab_id]);
+    if (labRows.length === 0) {
+      await connection.rollback();
+      return res.status(400).json({ error: 'Invalid lab' });
+    }
 
     // Calculate total
     const total_amount = tests.reduce((sum, test) => sum + (parseFloat(test.price) || 0), 0);
 
-    const [orderResult] = await connection.query(
-      `INSERT INTO patient_test_orders (order_number, patient_id, doctor_id, priority, total_amount, discount, notes, created_by, lab_id) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [orderNumber, patient_id, doctor_id, priority, total_amount, discount, notes, req.user.id, lab_id]
-    );
+    // Retry a few times in case of a rare concurrent unique-constraint collision on order_number.
+    let orderId, orderNumber, lastError;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      orderNumber = await generateTenantNumber(connection, {
+        labId: lab_id,
+        labName: labRows[0].name,
+        table: 'patient_test_orders',
+        column: 'order_number',
+        segment: 'ORD'
+      });
 
-    const orderId = orderResult.insertId;
+      try {
+        const [orderResult] = await connection.query(
+          `INSERT INTO patient_test_orders (order_number, patient_id, doctor_id, priority, total_amount, discount, notes, created_by, lab_id) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [orderNumber, patient_id, doctor_id, priority, total_amount, discount, notes, req.user.id, lab_id]
+        );
+        orderId = orderResult.insertId;
+        lastError = null;
+        break;
+      } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+          lastError = error;
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    if (lastError) throw lastError;
 
     // Insert order items
     for (const test of tests) {
       await connection.query(
-        'INSERT INTO patient_test_order_items (order_id, test_id, test_name, price) VALUES (?, ?, ?, ?)',
-        [orderId, test.id, test.name, test.price]
+        'INSERT INTO patient_test_order_items (order_id, test_id, test_name, price, lab_id) VALUES (?, ?, ?, ?, ?)',
+        [orderId, test.id, test.name, test.price, lab_id]
       );
     }
     await connection.commit();
@@ -292,7 +319,7 @@ exports.addPayment = async (req, res) => {
 exports.getAllPayments = async (req, res) => {
   try {
     const { search, payment_method, dateFrom, dateTo, page = 1, limit = 10 } = req.query;
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     const offset = (page - 1) * limit;
 
     const baseQuery = `FROM payments pay

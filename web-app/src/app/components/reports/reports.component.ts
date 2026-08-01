@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiService } from '../../services/api.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-reports',
@@ -20,7 +21,7 @@ export class ReportsComponent implements OnInit {
   totalItems = 0;
   totalPages = 0;
 
-  constructor(private apiService: ApiService) { }
+  constructor(private apiService: ApiService, private toastService: ToastService) { }
 
   ngOnInit() {
     // Set default date range (last 30 days)
@@ -85,7 +86,7 @@ export class ReportsComponent implements OnInit {
 
   exportToCSV() {
     if (this.completedOrders.length === 0) {
-      alert('No data to export');
+      this.toastService.warning('No data to export');
       return;
     }
 
@@ -117,5 +118,6 @@ export class ReportsComponent implements OnInit {
     a.download = `lab-reports-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     window.URL.revokeObjectURL(url);
+    this.toastService.success('Report exported successfully');
   }
 }

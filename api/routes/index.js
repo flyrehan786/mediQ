@@ -124,7 +124,7 @@ router.put('/users/:id', auth, authorize('admin'), userController.updateUser);
 router.delete('/users/:id', auth, authorize('admin'), userController.deleteUser);
 
 // Lab routes
-router.get('/labs', auth, authorize('admin'), labController.getAllLabs);
+router.get('/labs', auth, superAdminOnly, labController.getAllLabs);
 router.delete('/users/:id/permanent', auth, authorize('admin'), userController.permanentDeleteUser);
 router.patch('/users/:id/toggle-status', auth, authorize('admin'), userController.toggleUserStatus);
 router.post('/users/:id/change-password', auth, userController.changePassword);

@@ -1,48 +1,40 @@
 <!-- Top Navigation Bar -->
 <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
   <div class="container-fluid">
-    <a class="navbar-brand" routerLink="/dashboard">
+    <a class="navbar-brand" routerLink="/orders">
       <strong style="color: #8B0000;">MediQ</strong>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
-            Dashboard
+      <ul class="navbar-nav ms-auto align-items-lg-center">
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="navGroupOperations" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Operations
           </a>
+          <ul class="dropdown-menu nav-group-menu" aria-labelledby="navGroupOperations">
+            <li><a class="dropdown-item" routerLink="/orders" routerLinkActive="active"><i class="bi bi-clipboard2-pulse me-2"></i>Orders</a></li>
+            <li><a class="dropdown-item" routerLink="/payments" routerLinkActive="active"><i class="bi bi-cash-coin me-2"></i>Payments</a></li>
+          </ul>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/orders" routerLinkActive="active">
-            Orders
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="navGroupRecords" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Records
           </a>
+          <ul class="dropdown-menu nav-group-menu" aria-labelledby="navGroupRecords">
+            <li><a class="dropdown-item" routerLink="/patients" routerLinkActive="active"><i class="bi bi-people me-2"></i>Patients</a></li>
+            <li><a class="dropdown-item" routerLink="/doctors" routerLinkActive="active"><i class="bi bi-person-badge me-2"></i>Doctors</a></li>
+          </ul>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/payments" routerLinkActive="active">
-            Payments
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="navGroupCatalog" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Catalog
           </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/patients" routerLinkActive="active">
-            Patients
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/doctors" routerLinkActive="active">
-            Doctors
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/tests" routerLinkActive="active">
-            Tests
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/test-categories" routerLinkActive="active">
-            Categories
-          </a>
+          <ul class="dropdown-menu nav-group-menu" aria-labelledby="navGroupCatalog">
+            <li><a class="dropdown-item" routerLink="/tests" routerLinkActive="active"><i class="bi bi-clipboard2-data me-2"></i>Tests</a></li>
+            <li><a class="dropdown-item" routerLink="/test-categories" routerLinkActive="active"><i class="bi bi-tags me-2"></i>Categories</a></li>
+          </ul>
         </li>
         <li class="nav-item">
           <a class="nav-link" routerLink="/reports" routerLinkActive="active">
@@ -54,10 +46,6 @@
             Users
           </a>
         </li>
-      </ul>
-
-      <ul class="navbar-nav align-items-lg-center">
-        <!-- ✦ Ask AI magical button -->
         <li class="nav-item me-lg-2">
           <a routerLink="/ask-ai" class="ai-nav-btn" title="Ask AI">
             <span class="ai-nav-shimmer"></span>

@@ -32,7 +32,7 @@ const routes: Routes = [
     component: LayoutComponent,
     canActivate: [AuthGuard],
     children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: '', redirectTo: 'orders', pathMatch: 'full' },
       { path: 'dashboard', component: DashboardComponent },
       { path: 'patients', component: PatientsComponent },
       { path: 'doctors', component: DoctorsComponent },

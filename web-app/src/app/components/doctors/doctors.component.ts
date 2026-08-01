@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 
 declare var bootstrap: any;
 
@@ -25,7 +26,12 @@ export class DoctorsComponent implements OnInit {
   selectedDoctorId: number | null = null;
   modal: any;
 
-  constructor(private apiService: ApiService, private formBuilder: FormBuilder, private authService: AuthService) { }
+  constructor(
+    private apiService: ApiService,
+    private formBuilder: FormBuilder,
+    private authService: AuthService,
+    private toastService: ToastService
+  ) { }
 
   ngOnInit() {
     this.initForm();
@@ -101,51 +107,54 @@ export class DoctorsComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.doctorForm.invalid) {
-      alert('Please fill all required fields');
+    if (this.doctorForm.invalid || this.loading) {
+      if (this.doctorForm.invalid) {
+        this.doctorForm.markAllAsTouched();
+        this.toastService.warning('Please fill all required fields');
+      }
       return;
     }
-    
+
     const data = this.doctorForm.value;
     this.loading = true;
 
-    
     if (this.editMode && this.selectedDoctorId) {
       this.apiService.updateDoctor(this.selectedDoctorId, data).subscribe({
-        next: () => { 
+        next: () => {
           this.loading = false;
-          this.modal.hide(); 
-          alert('Doctor updated successfully!');
-          this.loadDoctors(); 
+          this.modal.hide();
+          this.toastService.success('Doctor updated successfully!');
+          this.loadDoctors();
         },
         error: (error) => {
           this.loading = false;
-          console.error('Error:', error);
-          alert('Error updating doctor: ' + (error.error?.error || 'Unknown error'));
+          console.error('Error updating doctor:', error);
         }
       });
     } else {
       this.apiService.createDoctor(data).subscribe({
-        next: () => { 
+        next: () => {
           this.loading = false;
-          this.modal.hide(); 
-          alert('Doctor created successfully!');
-          this.loadDoctors(); 
+          this.modal.hide();
+          this.toastService.success('Doctor created successfully!');
+          this.loadDoctors();
         },
         error: (error) => {
           this.loading = false;
-          console.error('Error:', error);
-          alert('Error creating doctor: ' + (error.error?.error || 'Unknown error'));
+          console.error('Error creating doctor:', error);
         }
       });
     }
   }
 
   deleteDoctor(id: number) {
-    if (confirm('Are you sure?')) {
+    if (confirm('Are you sure you want to delete this doctor?')) {
       this.apiService.deleteDoctor(id).subscribe({
-        next: () => this.loadDoctors(),
-        error: (error) => console.error('Error:', error)
+        next: () => {
+          this.toastService.success('Doctor deleted successfully');
+          this.loadDoctors();
+        },
+        error: (error) => console.error('Error deleting doctor:', error)
       });
     }
   }

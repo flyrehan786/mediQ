@@ -4,28 +4,26 @@ exports.addResult = async (req, res) => {
   try {
     const { order_item_id, result_value, result_text, normal_range, unit, status, remarks } = req.body;
 
-    const [existingRows] = await db.query(
-      'SELECT id FROM test_results WHERE order_item_id = ? AND lab_id = ? LIMIT 1',
-      [order_item_id, req.lab_id]
-    );
-
-    let result;
-    if (existingRows.length > 0) {
-      const resultId = existingRows[0].id;
-      [result] = await db.query(
-        `UPDATE test_results SET result_value = ?, result_text = ?, normal_range = ?, unit = ?, status = ?, remarks = ?, tested_by = ?, tested_at = NOW()
-         WHERE id = ? AND lab_id = ?`,
-        [result_value, result_text, normal_range, unit, status, remarks, req.user.id, resultId, req.lab_id]
-      );
-      result = { insertId: resultId };
-    } else {
-      const [insertResult] = await db.query(
-        `INSERT INTO test_results (order_item_id, result_value, result_text, normal_range, unit, status, remarks, tested_by, tested_at, lab_id) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
-        [order_item_id, result_value, result_text, normal_range, unit, status, remarks, req.user.id, req.lab_id]
-      );
-      result = insertResult;
+    if (!order_item_id) {
+      return res.status(400).json({ error: 'order_item_id is required' });
     }
+
+    // Atomic upsert relying on the unique constraint on order_item_id - safe against
+    // duplicate/rapid double-click submissions from the same or concurrent requests.
+    const [result] = await db.query(
+      `INSERT INTO test_results (order_item_id, result_value, result_text, normal_range, unit, status, remarks, tested_by, tested_at, lab_id) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)
+       ON DUPLICATE KEY UPDATE
+         result_value = VALUES(result_value),
+         result_text = VALUES(result_text),
+         normal_range = VALUES(normal_range),
+         unit = VALUES(unit),
+         status = VALUES(status),
+         remarks = VALUES(remarks),
+         tested_by = VALUES(tested_by),
+         tested_at = NOW()`,
+      [order_item_id, result_value, result_text, normal_range, unit, status, remarks, req.user.id, req.lab_id]
+    );
 
     // Update order item status
     await db.query('UPDATE patient_test_order_items SET status = ? WHERE id = ?', ['completed', order_item_id]);
@@ -49,7 +47,7 @@ exports.addResult = async (req, res) => {
       await db.query('UPDATE patient_test_orders SET status = ? WHERE id = ? AND lab_id = ?', ['in_progress', orderId, req.lab_id]);
     }
 
-    res.status(201).json({ message: 'Result added successfully', id: result.insertId });
+    res.status(201).json({ message: 'Result saved successfully', id: result.insertId });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

@@ -1,15 +1,17 @@
 const db = require('../config/database');
+const { resolveLabId } = require('../middleware/auth');
+const { generateTenantNumber } = require('../utils/tenantId');
 
 exports.getAllTests = async (req, res) => {
   try {
     const { search, category_id, page = 1, limit = 10 } = req.query;
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     const offset = (page - 1) * limit;
 
     let whereClause = 'WHERE t.is_active = TRUE';
     let params = [];
 
-    if (labId && labId !== '') {
+    if (labId) {
       whereClause += ' AND t.lab_id = ?';
       params.push(labId);
     }
@@ -48,7 +50,7 @@ exports.getTestById = async (req, res) => {
                  WHERE t.id = ?`;
     const params = [req.params.id];
 
-    if (labId && labId !== '') {
+    if (labId) {
       query += ' AND t.lab_id = ?';
       params.push(labId);
     }
@@ -68,26 +70,49 @@ exports.getTestById = async (req, res) => {
 exports.createTest = async (req, res) => {
   try {
     const { name, category_id, description, price, normal_range, unit, sample_type, preparation_instructions, turnaround_time } = req.body;
-    const lab_id = req.body.lab_id || req.lab_id;
+    const lab_id = resolveLabId(req, req.body.lab_id);
 
     if (!lab_id) {
       return res.status(400).json({ error: 'Lab ID is required' });
     }
+    if (!name || price === undefined || price === null) {
+      return res.status(400).json({ error: 'Name and price are required' });
+    }
 
-    // Generate test code globally so duplicate codes are avoided if the database enforces a unique test_code.
-    const [maxCodeResult] = await db.query(
-      `SELECT MAX(CAST(SUBSTRING(test_code, 5) AS UNSIGNED)) as max_code FROM tests`
-    );
-    const lastCode = maxCodeResult[0]?.max_code || 0;
-    const testCode = 'TEST' + String(lastCode + 1).padStart(4, '0');
+    const [labRows] = await db.query('SELECT name FROM labs WHERE id = ?', [lab_id]);
+    if (labRows.length === 0) {
+      return res.status(400).json({ error: 'Invalid lab' });
+    }
 
-    const [result] = await db.query(
-      `INSERT INTO tests (test_code, name, category_id, description, price, normal_range, unit, sample_type, preparation_instructions, turnaround_time, lab_id) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, 
-      [testCode, name, category_id, description, price, normal_range, unit, sample_type, preparation_instructions, turnaround_time, lab_id]
-    );
+    // Retry a few times in case of a rare concurrent unique-constraint collision.
+    let lastError;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const testCode = await generateTenantNumber(db, {
+        labId: lab_id,
+        labName: labRows[0].name,
+        table: 'tests',
+        column: 'test_code',
+        segment: 'TST'
+      });
 
-    res.status(201).json({ message: 'Test created successfully', id: result.insertId, test_code: testCode });
+      try {
+        const [result] = await db.query(
+          `INSERT INTO tests (test_code, name, category_id, description, price, normal_range, unit, sample_type, preparation_instructions, turnaround_time, lab_id) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [testCode, name, category_id, description, price, normal_range, unit, sample_type, preparation_instructions, turnaround_time, lab_id]
+        );
+
+        return res.status(201).json({ message: 'Test created successfully', id: result.insertId, test_code: testCode });
+      } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+          lastError = error;
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    throw lastError;
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ error: 'A test with this code already exists. Please retry.' });
@@ -100,6 +125,10 @@ exports.updateTest = async (req, res) => {
   try {
     const { name, category_id, description, price, normal_range, unit, sample_type, preparation_instructions, turnaround_time } = req.body;
     const labId = req.lab_id;
+
+    if (!name || price === undefined || price === null) {
+      return res.status(400).json({ error: 'Name and price are required' });
+    }
 
     let query = `UPDATE tests SET name = ?, category_id = ?, description = ?, price = ?, normal_range = ?, 
                  unit = ?, sample_type = ?, preparation_instructions = ?, turnaround_time = ? WHERE id = ?`;
@@ -147,11 +176,11 @@ exports.deleteTest = async (req, res) => {
 
 exports.getAllCategories = async (req, res) => {
   try {
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     let query = 'SELECT * FROM test_categories WHERE is_active = TRUE';
     const params = [];
 
-    if (labId && labId !== '') {
+    if (labId) {
       query += ' AND lab_id = ?';
       params.push(labId);
     }

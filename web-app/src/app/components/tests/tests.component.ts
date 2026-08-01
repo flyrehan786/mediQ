@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 
 declare var bootstrap: any;
 
@@ -27,7 +28,12 @@ export class TestsComponent implements OnInit {
   selectedTestId: number | null = null;
   modal: any;
 
-  constructor(private apiService: ApiService, private formBuilder: FormBuilder, private authService: AuthService) { }
+  constructor(
+    private apiService: ApiService,
+    private formBuilder: FormBuilder,
+    private authService: AuthService,
+    private toastService: ToastService
+  ) { }
 
   ngOnInit() {
     this.initForm();
@@ -116,51 +122,54 @@ export class TestsComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.testForm.invalid) {
-      alert('Please fill all required fields');
+    if (this.testForm.invalid || this.loading) {
+      if (this.testForm.invalid) {
+        this.testForm.markAllAsTouched();
+        this.toastService.warning('Please fill all required fields');
+      }
       return;
     }
-    
+
     const data = this.testForm.value;
     this.loading = true;
 
-    
     if (this.editMode && this.selectedTestId) {
       this.apiService.updateTest(this.selectedTestId, data).subscribe({
-        next: () => { 
+        next: () => {
           this.loading = false;
-          this.modal.hide(); 
-          alert('Test updated successfully!');
-          this.loadTests(); 
+          this.modal.hide();
+          this.toastService.success('Test updated successfully!');
+          this.loadTests();
         },
         error: (error) => {
           this.loading = false;
-          console.error('Error:', error);
-          alert('Error updating test: ' + (error.error?.error || 'Unknown error'));
+          console.error('Error updating test:', error);
         }
       });
     } else {
       this.apiService.createTest(data).subscribe({
-        next: (response) => { 
+        next: (response) => {
           this.loading = false;
-          this.modal.hide(); 
-          alert('Test created successfully! Test Code: ' + response.test_code);
-          this.loadTests(); 
+          this.modal.hide();
+          this.toastService.success('Test created successfully! Test Code: ' + response.test_code);
+          this.loadTests();
         },
         error: (error) => {
           this.loading = false;
-          console.error('Error:', error);
-          alert('Error creating test: ' + (error.error?.error || 'Unknown error'));
+          console.error('Error creating test:', error);
         }
       });
     }
   }
 
   deleteTest(id: number) {
-    if (confirm('Are you sure?')) {
+    if (confirm('Are you sure you want to delete this test?')) {
       this.apiService.deleteTest(id).subscribe({
-        next: () => this.loadTests(),
-        error: (error) => console.error('Error:', error)
+        next: () => {
+          this.toastService.success('Test deleted successfully');
+          this.loadTests();
+        },
+        error: (error) => console.error('Error deleting test:', error)
       });
     }
   }
