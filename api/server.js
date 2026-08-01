@@ -2,11 +2,11 @@ const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const db = require('./config/database');
+const env = require('./config/env');
 const pkg = require('./package.json');
-require('dotenv').config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = env.port;
 
 // Middleware
 app.use(cors());
@@ -54,11 +54,11 @@ app.get('/health', async (req, res) => {
   let dbStatus = {
     connected: false,
     error: null,
-    host: process.env.DB_HOST || 'localhost',
-    user: process.env.DB_USER || 'root',
-    name: process.env.DB_NAME || 'lab_management',
-    port: process.env.DB_PORT || 3306,
-    ssl: process.env.DB_SSL === 'true'
+    host: env.db.host,
+    user: env.db.user,
+    name: env.db.name,
+    port: env.db.port,
+    ssl: env.db.ssl
   };
 
   try {
@@ -73,7 +73,7 @@ app.get('/health', async (req, res) => {
     status: dbStatus.connected ? 'OK' : 'DEGRADED',
     message: 'Laboratory Management System API is running',
     version: pkg.version || '1.0.0',
-    environment: process.env.NODE_ENV || 'production',
+    environment: env.nodeEnv,
     uptimeSeconds: Math.floor(process.uptime()),
     database: dbStatus,
     endpoints: {

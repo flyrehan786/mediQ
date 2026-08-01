@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
+const env = require('../config/env');
 const emailService = require('../services/emailService');
 
 exports.login = async (req, res) => {
@@ -29,8 +30,8 @@ exports.login = async (req, res) => {
     if (user.role === 'super_admin') {
       const token = jwt.sign(
         { id: user.id, username: user.username, role: user.role },
-        process.env.JWT_SECRET,
-        { expiresIn: process.env.JWT_EXPIRE || '7d' }
+        env.jwt.secret,
+        { expiresIn: env.jwt.expiresIn }
       );
 
       return res.json({
@@ -63,8 +64,8 @@ exports.login = async (req, res) => {
 
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role, lab_id: user.lab_id },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRE || '7d' }
+      env.jwt.secret,
+      { expiresIn: env.jwt.expiresIn }
     );
 
     res.json({

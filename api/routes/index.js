@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { auth, authorize, superAdminOnly } = require('../middleware/auth');
 const db = require('../config/database');
+const env = require('../config/env');
 const { version } = require('../package.json');
 
 // API status / health
@@ -28,7 +29,7 @@ router.get('/', async (req, res) => {
     status: database.connected ? 'OK' : 'DEGRADED',
     message: 'Laboratory Management System API is running',
     version,
-    environment: process.env.NODE_ENV || 'development',
+    environment: env.nodeEnv,
     uptimeSeconds: Math.floor(process.uptime()),
     database,
     endpoints: {

@@ -1,9 +1,6 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
-
-if (!process.env.JWT_SECRET) {
-  throw new Error('Missing required JWT_SECRET environment variable');
-}
+const env = require('../config/env');
 
 const auth = async (req, res, next) => {
   try {
@@ -13,7 +10,7 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, env.jwt.secret);
     req.user = decoded;
 
     // Platform super user is not tied to a single lab.

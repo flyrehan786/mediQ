@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const env = require('../config/env');
 const emailService = require('../services/emailService');
 const { resolveLabId } = require('../middleware/auth');
 const { generateTenantNumber } = require('../utils/tenantId');
@@ -248,7 +249,7 @@ exports.updateOrderStatus = async (req, res) => {
 
           if (orderDetails.length > 0 && orderDetails[0].email) {
             const order = orderDetails[0];
-            const reportUrl = `${process.env.FRONTEND_URL}/orders/${req.params.id}`;
+            const reportUrl = `${env.appUrl}/orders/${req.params.id}`;
             await emailService.sendReportEmail(order.email, order.patient_name, order.order_number, reportUrl);
           }
         } catch (emailError) {
