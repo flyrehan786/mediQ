@@ -3,11 +3,29 @@ const db = require('../config/database');
 exports.addResult = async (req, res) => {
   try {
     const { order_item_id, result_value, result_text, normal_range, unit, status, remarks } = req.body;
-    const [result] = await db.query(
-      `INSERT INTO test_results (order_item_id, result_value, result_text, normal_range, unit, status, remarks, tested_by, tested_at, lab_id) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
-      [order_item_id, result_value, result_text, normal_range, unit, status, remarks, req.user.id, req.lab_id]
+
+    const [existingRows] = await db.query(
+      'SELECT id FROM test_results WHERE order_item_id = ? AND lab_id = ? LIMIT 1',
+      [order_item_id, req.lab_id]
     );
+
+    let result;
+    if (existingRows.length > 0) {
+      const resultId = existingRows[0].id;
+      [result] = await db.query(
+        `UPDATE test_results SET result_value = ?, result_text = ?, normal_range = ?, unit = ?, status = ?, remarks = ?, tested_by = ?, tested_at = NOW()
+         WHERE id = ? AND lab_id = ?`,
+        [result_value, result_text, normal_range, unit, status, remarks, req.user.id, resultId, req.lab_id]
+      );
+      result = { insertId: resultId };
+    } else {
+      const [insertResult] = await db.query(
+        `INSERT INTO test_results (order_item_id, result_value, result_text, normal_range, unit, status, remarks, tested_by, tested_at, lab_id) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
+        [order_item_id, result_value, result_text, normal_range, unit, status, remarks, req.user.id, req.lab_id]
+      );
+      result = insertResult;
+    }
 
     // Update order item status
     await db.query('UPDATE patient_test_order_items SET status = ? WHERE id = ?', ['completed', order_item_id]);

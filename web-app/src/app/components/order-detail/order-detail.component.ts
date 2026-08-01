@@ -19,6 +19,7 @@ export class OrderDetailComponent implements OnInit {
   resultModal: any;
   selectedOrderItem: any = null;
   testResults: any[] = [];
+  savingResult = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -127,26 +128,32 @@ export class OrderDetailComponent implements OnInit {
   }
 
   submitResult() {
-    if (this.resultForm.invalid) return;
+    if (this.resultForm.invalid || this.savingResult) return;
+    this.savingResult = true;
     const data = this.resultForm.value;
-    
+    const finish = () => {
+      this.savingResult = false;
+      this.resultModal?.hide();
+      this.loadOrder(this.order.id);
+    };
+
     if (this.selectedOrderItem.result_value) {
       // Update existing result
       this.apiService.updateResult(this.selectedOrderItem.id, data).subscribe({
-        next: () => {
-          this.resultModal.hide();
-          this.loadOrder(this.order.id);
-        },
-        error: (error) => console.error('Error:', error)
+        next: () => finish(),
+        error: (error) => {
+          this.savingResult = false;
+          console.error('Error:', error);
+        }
       });
     } else {
       // Add new result
       this.apiService.addResult(data).subscribe({
-        next: () => {
-          this.resultModal.hide();
-          this.loadOrder(this.order.id);
-        },
-        error: (error) => console.error('Error:', error)
+        next: () => finish(),
+        error: (error) => {
+          this.savingResult = false;
+          console.error('Error:', error);
+        }
       });
     }
   }
