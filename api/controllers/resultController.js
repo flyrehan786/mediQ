@@ -21,7 +21,7 @@ exports.addResult = async (req, res) => {
     const orderId = items[0].order_id;
 
     const [allItems] = await db.query(
-      'SELECT COUNT(*) as total, SUM(CASE WHEN status = "completed" THEN 1 ELSE 0 END) as completed FROM patient_test_order_items WHERE order_id = ?',
+      "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed FROM patient_test_order_items WHERE order_id = ?",
       [orderId]
     );
 
