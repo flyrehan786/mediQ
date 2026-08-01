@@ -10,7 +10,7 @@ module.exports = {
   db: {
     host: process.env.DB_HOST || 'mysql-3b923478-mediqkafka.h.aivencloud.com',
     user: process.env.DB_USER || 'avnadmin',
-    password: process.env.DB_PASSWORD || '3b923478-mediqkafka',
+    password: process.env.DB_PASSWORD || 'AVNS_WAuFyVL7egSZlkBmINt',
     name: process.env.DB_NAME || 'lab_management',
     port: Number(process.env.DB_PORT) || 27964,
     ssl: process.env.DB_SSL === 'true'
