@@ -16,9 +16,9 @@
   gap: 0.65rem;
   padding: 0.85rem 0.9rem;
   border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.08);
-  border-left: 4px solid var(--toast-accent, #6c757d);
+  background: var(--toast-bg, #495057);
+  color: #ffffff;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25), 0 2px 6px rgba(15, 23, 42, 0.15);
   animation: toastIn 0.25s ease-out;
 }
 
@@ -27,16 +27,16 @@
   to { opacity: 1; transform: translateX(0); }
 }
 
-.app-toast-success { --toast-accent: #198754; }
-.app-toast-error { --toast-accent: #dc3545; }
-.app-toast-warning { --toast-accent: #ffc107; }
-.app-toast-info { --toast-accent: #0dcaf0; }
+.app-toast-success { --toast-bg: #198754; }
+.app-toast-error { --toast-bg: #dc3545; }
+.app-toast-warning { --toast-bg: #d97706; color: #ffffff; }
+.app-toast-info { --toast-bg: #0d6efd; }
 
 .app-toast-icon {
   font-size: 1.1rem;
   line-height: 1;
   margin-top: 0.15rem;
-  color: var(--toast-accent, #6c757d);
+  color: #ffffff;
 }
 
 .app-toast-body {
@@ -45,21 +45,22 @@
 }
 
 .app-toast-title {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.85rem;
   margin-bottom: 0.1rem;
+  color: #ffffff;
 }
 
 .app-toast-message {
   font-size: 0.82rem;
-  color: #495057;
+  color: rgba(255, 255, 255, 0.92);
   word-break: break-word;
 }
 
 .app-toast-close {
   background: none;
   border: none;
-  color: #adb5bd;
+  color: rgba(255, 255, 255, 0.8);
   line-height: 1;
   padding: 0;
   font-size: 1rem;
@@ -67,14 +68,9 @@
 }
 
 .app-toast-close:hover {
-  color: #495057;
+  color: #ffffff;
 }
 
 [data-bs-theme="dark"] .app-toast {
-  background: #1e1e1e;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-}
-
-[data-bs-theme="dark"] .app-toast-message {
-  color: #ced4da;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
