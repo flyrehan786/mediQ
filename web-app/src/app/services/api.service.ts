@@ -92,6 +92,37 @@ export class ApiService {
     return this.http.delete(`${environment.apiUrl}/doctors/${id}`);
   }
 
+  // Appointments
+  getAppointments(params?: any): Observable<any> {
+    let httpParams = new HttpParams();
+    if (params) {
+      Object.keys(params).forEach(key => {
+        if (params[key]) httpParams = httpParams.set(key, params[key]);
+      });
+    }
+    return this.http.get(`${environment.apiUrl}/appointments`, { params: httpParams });
+  }
+
+  getAppointment(id: number): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/appointments/${id}`);
+  }
+
+  createAppointment(data: any): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/appointments`, data);
+  }
+
+  updateAppointment(id: number, data: any): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/appointments/${id}`, data);
+  }
+
+  updateAppointmentStatus(id: number, status: string): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/appointments/${id}/status`, { status });
+  }
+
+  deleteAppointment(id: number): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/appointments/${id}`);
+  }
+
   // Tests
   getTests(params?: any): Observable<any> {
     let httpParams = new HttpParams();

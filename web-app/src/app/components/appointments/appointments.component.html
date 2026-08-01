@@ -1,0 +1,145 @@
+<div class="fade-in">
+  <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h2 class="mb-0">Appointments</h2>
+    <div class="page-toolbar">
+      <input type="text" class="form-control form-control-sm toolbar-search" placeholder="Search by code, patient, doctor..."
+             [(ngModel)]="searchTerm" (keyup)="onSearch()">
+      <select class="form-select form-select-sm toolbar-select" [(ngModel)]="statusFilter" (change)="onSearch()">
+        <option value="">All Status</option>
+        <option value="scheduled">Scheduled</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="no_show">No Show</option>
+      </select>
+      <input type="date" class="form-control form-control-sm toolbar-date" title="From Date" [(ngModel)]="dateFrom" (change)="onSearch()">
+      <input type="date" class="form-control form-control-sm toolbar-date" title="To Date" [(ngModel)]="dateTo" (change)="onSearch()">
+      <button class="btn btn-sm btn-primary" (click)="openModal()">Book Appointment</button>
+    </div>
+  </div>
+
+  <div class="table-panel">
+
+      <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+      </div>
+
+      <div *ngIf="!loading" class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let appointment of appointments">
+              <td><strong>{{ appointment.appointment_code }}</strong></td>
+              <td>{{ appointment.patient_name }}</td>
+              <td>{{ appointment.doctor_name }}</td>
+              <td>{{ appointment.appointment_date | date:'mediumDate' }}</td>
+              <td>{{ appointment.appointment_time?.substring(0, 5) }}</td>
+              <td><span class="badge" [ngClass]="getStatusBadgeClass(appointment.status)">{{ getStatusLabel(appointment.status) }}</span></td>
+              <td>
+                <div class="dropdown d-inline-block me-1">
+                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    Status
+                  </button>
+                  <ul class="dropdown-menu">
+                    <li *ngFor="let option of statusOptions">
+                      <a class="dropdown-item" [class.active]="option === appointment.status" (click)="updateStatus(appointment, option)">
+                        {{ getStatusLabel(option) }}
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <button class="btn btn-sm btn-primary me-1" (click)="openModal(appointment)" title="Edit">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" (click)="deleteAppointment(appointment.id)" title="Remove">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!loading && appointments.length === 0">
+              <td colspan="7" class="text-center text-muted py-4">No appointments found</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="d-flex justify-content-end align-items-center gap-3 mt-3" *ngIf="!loading && totalItems > 0">
+        <button class="btn btn-outline-secondary" (click)="previousPage()" [disabled]="currentPage === 1">
+          Previous
+        </button>
+        <span class="text-muted">
+          Page {{ currentPage }} of {{ totalPages }}
+        </span>
+        <button class="btn btn-outline-secondary" (click)="nextPage()" [disabled]="currentPage === totalPages">
+          Next
+        </button>
+      </div>
+  </div>
+</div>
+
+<!-- Appointment Modal -->
+<div class="modal fade" id="appointmentModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ editMode ? 'Edit Appointment' : 'Book Appointment' }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form [formGroup]="appointmentForm" (ngSubmit)="onSubmit()">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Patient *</label>
+              <select class="form-select" formControlName="patient_id">
+                <option value="">Select Patient</option>
+                <option *ngFor="let patient of patients" [value]="patient.id">{{ patient.name }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Doctor *</label>
+              <select class="form-select" formControlName="doctor_id">
+                <option value="">Select Doctor</option>
+                <option *ngFor="let doctor of doctors" [value]="doctor.id">{{ doctor.name }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Date *</label>
+              <input type="date" class="form-control" formControlName="appointment_date">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Time *</label>
+              <input type="time" class="form-control" formControlName="appointment_time">
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Reason</label>
+              <input type="text" class="form-control" formControlName="reason" placeholder="e.g. Follow-up consultation">
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Notes</label>
+              <textarea class="form-control" formControlName="notes" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" [disabled]="loading">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="appointmentForm.invalid || loading">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+            <span *ngIf="!loading">{{ editMode ? 'Update' : 'Schedule' }}</span>
+            <span *ngIf="loading">Saving...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

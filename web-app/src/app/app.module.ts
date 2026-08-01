@@ -16,6 +16,7 @@ import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { LayoutComponent } from './components/layout/layout.component';
 import { PatientsComponent } from './components/patients/patients.component';
 import { DoctorsComponent } from './components/doctors/doctors.component';
+import { AppointmentsComponent } from './components/appointments/appointments.component';
 import { TestsComponent } from './components/tests/tests.component';
 import { OrdersComponent } from './components/orders/orders.component';
 import { OrderDetailComponent } from './components/order-detail/order-detail.component';
@@ -39,6 +40,7 @@ import { AiPageComponent } from './components/ai-page/ai-page.component';
     LayoutComponent,
     PatientsComponent,
     DoctorsComponent,
+    AppointmentsComponent,
     TestsComponent,
     OrdersComponent,
     OrderDetailComponent,

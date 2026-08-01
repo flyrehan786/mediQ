@@ -5,6 +5,7 @@ import { LayoutComponent } from './components/layout/layout.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { PatientsComponent } from './components/patients/patients.component';
 import { DoctorsComponent } from './components/doctors/doctors.component';
+import { AppointmentsComponent } from './components/appointments/appointments.component';
 import { TestsComponent } from './components/tests/tests.component';
 import { OrdersComponent } from './components/orders/orders.component';
 import { OrderDetailComponent } from './components/order-detail/order-detail.component';
@@ -36,6 +37,7 @@ const routes: Routes = [
       { path: 'dashboard', component: DashboardComponent },
       { path: 'patients', component: PatientsComponent },
       { path: 'doctors', component: DoctorsComponent },
+      { path: 'appointments', component: AppointmentsComponent },
       { path: 'tests', component: TestsComponent },
       { path: 'test-categories', component: TestCategoriesComponent },
       { path: 'orders', component: OrdersComponent },

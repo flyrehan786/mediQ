@@ -58,6 +58,7 @@ const labController = require('../controllers/labController');
 const superAdminController = require('../controllers/superAdminController');
 const contactController = require('../controllers/contactController');
 const aiController = require('../controllers/aiController');
+const appointmentController = require('../controllers/appointmentController');
 
 // Auth routes
 router.post('/auth/register-lab', authController.registerLab);
@@ -96,6 +97,14 @@ router.get('/test-categories', auth, testCategoryController.getAllCategories);
 router.post('/test-categories', auth, authorize('admin', 'receptionist'), testCategoryController.createCategory);
 router.put('/test-categories/:id', auth, authorize('admin', 'receptionist'), testCategoryController.updateCategory);
 router.delete('/test-categories/:id', auth, authorize('admin', 'receptionist'), testCategoryController.deleteCategory);
+
+// Appointment routes
+router.get('/appointments', auth, appointmentController.getAllAppointments);
+router.get('/appointments/:id', auth, appointmentController.getAppointmentById);
+router.post('/appointments', auth, authorize('admin', 'receptionist'), appointmentController.createAppointment);
+router.put('/appointments/:id', auth, authorize('admin', 'receptionist'), appointmentController.updateAppointment);
+router.put('/appointments/:id/status', auth, authorize('admin', 'receptionist'), appointmentController.updateAppointmentStatus);
+router.delete('/appointments/:id', auth, authorize('admin'), appointmentController.deleteAppointment);
 
 // Order routes
 router.get('/orders', auth, orderController.getAllOrders);
