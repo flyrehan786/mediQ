@@ -147,8 +147,40 @@
   color: #6c757d;
 }
 
+.nav-group-item:hover,
+.nav-group-item:focus {
+  background-color: rgba(139, 0, 0, 0.08);
+  color: inherit;
+}
+
+.nav-group-item:hover .nav-group-item-desc,
+.nav-group-item:focus .nav-group-item-desc {
+  color: #6c757d;
+}
+
+/* Override Bootstrap's default blue "active" state so the title stays
+   legible instead of dark red text on a blue background. */
+.nav-group-item.active {
+  background-color: rgba(139, 0, 0, 0.1);
+  color: inherit;
+}
+
 .nav-group-item.active .nav-group-item-title {
   color: #8B0000;
+}
+
+.nav-group-item.active .nav-group-item-desc {
+  color: #6c757d;
+}
+
+:host-context([data-bs-theme="dark"]) .nav-group-item:hover,
+:host-context([data-bs-theme="dark"]) .nav-group-item:focus,
+:host-context([data-bs-theme="dark"]) .nav-group-item.active {
+  background-color: rgba(255, 128, 128, 0.14);
+}
+
+:host-context([data-bs-theme="dark"]) .nav-group-item.active .nav-group-item-title {
+  color: #ff8080;
 }
 
 .user-dropdown {
