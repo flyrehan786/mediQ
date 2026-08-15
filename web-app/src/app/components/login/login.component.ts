@@ -21,7 +21,7 @@ export class LoginComponent implements OnInit {
     private authService: AuthService
   ) {
     if (this.authService.currentUserValue) {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/orders']);
     }
   }
 

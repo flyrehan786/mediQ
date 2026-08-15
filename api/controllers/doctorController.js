@@ -1,8 +1,9 @@
 const db = require('../config/database');
+const { resolveLabId } = require('../middleware/auth');
 
 exports.getAllDoctorsForDropdown = async (req, res) => {
   try {
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     let query = 'SELECT id, name FROM doctors WHERE is_active = TRUE';
     const params = [];
 
@@ -23,13 +24,13 @@ exports.getAllDoctorsForDropdown = async (req, res) => {
 exports.getAllDoctors = async (req, res) => {
   try {
     const { page = 1, limit = 10, search } = req.query;
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     const offset = (page - 1) * limit;
 
     let whereClause = 'WHERE d.is_active = TRUE';
     let params = [];
 
-    if (labId && labId !== '') {
+    if (labId) {
       whereClause += ' AND d.lab_id = ?';
       params.push(labId);
     }
@@ -80,10 +81,13 @@ exports.getDoctorById = async (req, res) => {
 exports.createDoctor = async (req, res) => {
   try {
     const { name, specialization, phone, email, address, license_number } = req.body;
-    const lab_id = req.body.lab_id || req.lab_id;
+    const lab_id = resolveLabId(req, req.body.lab_id);
 
     if (!lab_id) {
       return res.status(400).json({ error: 'Lab ID is required' });
+    }
+    if (!name || !phone) {
+      return res.status(400).json({ error: 'Name and phone are required' });
     }
 
     const [result] = await db.query(

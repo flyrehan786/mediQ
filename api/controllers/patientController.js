@@ -1,8 +1,10 @@
 const db = require('../config/database');
+const { resolveLabId } = require('../middleware/auth');
+const { generateTenantNumber } = require('../utils/tenantId');
 
 exports.getAllPatientsForDropdown = async (req, res) => {
   try {
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     let query = 'SELECT id, name, patient_code FROM patients WHERE is_active = TRUE';
     const params = [];
 
@@ -23,13 +25,13 @@ exports.getAllPatientsForDropdown = async (req, res) => {
 exports.getAllPatients = async (req, res) => {
   try {
     const { search, page = 1, limit = 10, dateFrom, dateTo } = req.query;
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     const offset = (page - 1) * limit;
 
     let whereClause = 'WHERE p.is_active = TRUE';
     let params = [];
 
-    if (labId && labId !== '') {
+    if (labId) {
       whereClause += ' AND p.lab_id = ?';
       params.push(labId);
     }
@@ -91,34 +93,54 @@ exports.getPatientById = async (req, res) => {
 exports.createPatient = async (req, res) => {
   try {
     const { name, date_of_birth, age, gender, phone, email, address, blood_group, emergency_contact, medical_history } = req.body;
-    const lab_id = req.body.lab_id || req.lab_id;
+    const lab_id = resolveLabId(req, req.body.lab_id);
 
     if (!lab_id) {
       return res.status(400).json({ error: 'Lab ID is required' });
     }
+    if (!name || !phone || !gender) {
+      return res.status(400).json({ error: 'Name, phone and gender are required' });
+    }
 
-    // Generate patient code
-    const [lastPatient] = await db.query('SELECT patient_code FROM patients WHERE lab_id = ? ORDER BY id DESC LIMIT 1', [lab_id]);
-    let patientCode = 'PAT0001';
-    if (lastPatient.length > 0 && lastPatient[0].patient_code) {
+    const [labRows] = await db.query('SELECT name FROM labs WHERE id = ?', [lab_id]);
+    if (labRows.length === 0) {
+      return res.status(400).json({ error: 'Invalid lab' });
+    }
+
+    let result, patientCode, lastError;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      patientCode = await generateTenantNumber(db, {
+        labId: lab_id,
+        labName: labRows[0].name,
+        table: 'patients',
+        column: 'patient_code',
+        segment: 'PAT'
+      });
+
       try {
-        const lastCode = parseInt(lastPatient[0].patient_code.replace('PAT', ''));
-        if (!isNaN(lastCode)) {
-          patientCode = 'PAT' + String(lastCode + 1).padStart(4, '0');
+        [result] = await db.query(
+          `INSERT INTO patients (patient_code, name, date_of_birth, age, gender, phone, email, address, blood_group, emergency_contact, medical_history, lab_id) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [patientCode, name, date_of_birth, age, gender, phone, email, address, blood_group, emergency_contact, medical_history, lab_id]
+        );
+        lastError = null;
+        break;
+      } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+          lastError = error;
+          continue;
         }
-      } catch (e) {
-        console.error('Error parsing patient code:', e);
+        throw error;
       }
     }
 
-    const [result] = await db.query(
-      `INSERT INTO patients (patient_code, name, date_of_birth, age, gender, phone, email, address, blood_group, emergency_contact, medical_history, lab_id) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [patientCode, name, date_of_birth, age, gender, phone, email, address, blood_group, emergency_contact, medical_history, lab_id]
-    );
+    if (lastError) throw lastError;
 
     res.status(201).json({ message: 'Patient created successfully', id: result.insertId, patient_code: patientCode });
   } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'A duplicate patient code was generated. Please retry.' });
+    }
     res.status(500).json({ error: error.message });
   }
 };

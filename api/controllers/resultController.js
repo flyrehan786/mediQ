@@ -3,9 +3,25 @@ const db = require('../config/database');
 exports.addResult = async (req, res) => {
   try {
     const { order_item_id, result_value, result_text, normal_range, unit, status, remarks } = req.body;
+
+    if (!order_item_id) {
+      return res.status(400).json({ error: 'order_item_id is required' });
+    }
+
+    // Atomic upsert relying on the unique constraint on order_item_id - safe against
+    // duplicate/rapid double-click submissions from the same or concurrent requests.
     const [result] = await db.query(
       `INSERT INTO test_results (order_item_id, result_value, result_text, normal_range, unit, status, remarks, tested_by, tested_at, lab_id) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)
+       ON DUPLICATE KEY UPDATE
+         result_value = VALUES(result_value),
+         result_text = VALUES(result_text),
+         normal_range = VALUES(normal_range),
+         unit = VALUES(unit),
+         status = VALUES(status),
+         remarks = VALUES(remarks),
+         tested_by = VALUES(tested_by),
+         tested_at = NOW()`,
       [order_item_id, result_value, result_text, normal_range, unit, status, remarks, req.user.id, req.lab_id]
     );
 
@@ -21,7 +37,7 @@ exports.addResult = async (req, res) => {
     const orderId = items[0].order_id;
 
     const [allItems] = await db.query(
-      'SELECT COUNT(*) as total, SUM(CASE WHEN status = "completed" THEN 1 ELSE 0 END) as completed FROM patient_test_order_items WHERE order_id = ?',
+      "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed FROM patient_test_order_items WHERE order_id = ?",
       [orderId]
     );
 
@@ -31,7 +47,7 @@ exports.addResult = async (req, res) => {
       await db.query('UPDATE patient_test_orders SET status = ? WHERE id = ? AND lab_id = ?', ['in_progress', orderId, req.lab_id]);
     }
 
-    res.status(201).json({ message: 'Result added successfully', id: result.insertId });
+    res.status(201).json({ message: 'Result saved successfully', id: result.insertId });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

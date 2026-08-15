@@ -8,6 +8,7 @@ import { NgChartsModule } from 'ng2-charts';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
+import { LoggingInterceptor } from './interceptors/logging.interceptor';
 
 // Components
 import { LoginComponent } from './components/login/login.component';
@@ -15,6 +16,7 @@ import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { LayoutComponent } from './components/layout/layout.component';
 import { PatientsComponent } from './components/patients/patients.component';
 import { DoctorsComponent } from './components/doctors/doctors.component';
+import { AppointmentsComponent } from './components/appointments/appointments.component';
 import { TestsComponent } from './components/tests/tests.component';
 import { OrdersComponent } from './components/orders/orders.component';
 import { OrderDetailComponent } from './components/order-detail/order-detail.component';
@@ -38,6 +40,7 @@ import { AiPageComponent } from './components/ai-page/ai-page.component';
     LayoutComponent,
     PatientsComponent,
     DoctorsComponent,
+    AppointmentsComponent,
     TestsComponent,
     OrdersComponent,
     OrderDetailComponent,
@@ -66,6 +69,11 @@ import { AiPageComponent } from './components/ai-page/ai-page.component';
     {
       provide: HTTP_INTERCEPTORS,
       useClass: AuthInterceptor,
+      multi: true
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: LoggingInterceptor,
       multi: true
     }
   ],

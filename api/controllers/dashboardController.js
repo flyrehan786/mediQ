@@ -1,9 +1,10 @@
 const db = require('../config/database');
+const { resolveLabId } = require('../middleware/auth');
 
 exports.getDashboardStats = async (req, res) => {
   try {
     const { dateRange, startDate, endDate, search, status, date } = req.query;
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
 
     const params = [];
     let whereClause = '1=1';

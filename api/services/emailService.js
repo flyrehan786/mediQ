@@ -1,14 +1,14 @@
 const nodemailer = require('nodemailer');
-require('dotenv').config();
+const env = require('../config/env');
 
 // Create a transporter object using the default SMTP transport
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'smtp.gmail.com',
-  port: process.env.SMTP_PORT || 587,
-  secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
+  host: env.smtp.host,
+  port: env.smtp.port,
+  secure: env.smtp.secure, // true for 465, false for other ports
   auth: {
-    user: process.env.SMTP_USER || 'flyrehan96@gmail.com',
-    pass: process.env.SMTP_PASSWORD || 'R@csharp786',
+    user: env.smtp.user,
+    pass: env.smtp.password,
   },
 });
 
@@ -20,7 +20,7 @@ const sendReportEmail = async (to, patientName, orderNumber, reportUrl) => {
     console.log('sendReportEmail');
   try {
     const mailOptions = {
-      from: `"${process.env.EMAIL_FROM_NAME || 'iLab'}" <${process.env.EMAIL_FROM || process.env.SMTP_USER}>`,
+      from: `"${env.smtp.fromName}" <${env.smtp.fromEmail}>`,
       to: to,
       subject: `Your Lab Report #${orderNumber} is Ready`,
       html: `
@@ -56,11 +56,11 @@ const sendReportEmail = async (to, patientName, orderNumber, reportUrl) => {
 
 const sendWelcomeEmail = async (to, labName, contactName) => {
   try {
-    const appUrl = process.env.APP_URL || 'http://localhost:4200';
+    const appUrl = env.appUrl;
     const loginUrl = `${appUrl}/login`;
 
     const mailOptions = {
-      from: `"${process.env.EMAIL_FROM_NAME || 'MediQ'}" <${process.env.EMAIL_FROM || process.env.SMTP_USER}>`,
+      from: `"${env.smtp.fromName}" <${env.smtp.fromEmail}>`,
       to: to,
       subject: 'Welcome to MediQ — Registration Received',
       html: `

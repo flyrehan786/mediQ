@@ -1,5 +1,6 @@
 const https = require('https');
 const db = require('../config/database');
+const env = require('../config/env');
 
 // ---------------------------------------------------------------------------
 // Fetch a rich snapshot of the lab's data to feed as context to the AI
@@ -247,7 +248,7 @@ exports.askAi = async (req, res) => {
       return res.status(400).json({ error: 'Question too long (max 500 chars)' });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = env.gemini.apiKey;
     if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY_HERE') {
       return res.status(503).json({
         error: 'AI feature is not configured. Please add your GEMINI_API_KEY to the backend .env file. Get a free key at https://aistudio.google.com'

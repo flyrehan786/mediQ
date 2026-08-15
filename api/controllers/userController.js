@@ -1,11 +1,12 @@
 const db = require('../config/database');
 const bcrypt = require('bcryptjs');
+const { resolveLabId } = require('../middleware/auth');
 
 // Get all users
 exports.getAllUsers = async (req, res) => {
   try {
     const { dateFrom, dateTo, page = 1, limit = 10, search } = req.query;
-    const labId = req.query.lab_id || req.lab_id;
+    const labId = resolveLabId(req, req.query.lab_id);
     const offset = (page - 1) * limit;
 
     let whereClause = 'WHERE 1=1';
@@ -77,7 +78,7 @@ exports.getUserById = async (req, res) => {
 // Create new user
 exports.createUser = async (req, res) => {
   const { username, email, password, role, full_name, phone } = req.body;
-  const lab_id = req.body.lab_id || req.lab_id;
+  const lab_id = resolveLabId(req, req.body.lab_id);
 
   if (!username || !email || !password || !role || !full_name) {
     return res.status(400).json({ error: 'All required fields must be provided' });

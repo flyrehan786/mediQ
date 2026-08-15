@@ -1,48 +1,77 @@
 <!-- Top Navigation Bar -->
 <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
   <div class="container-fluid">
-    <a class="navbar-brand" routerLink="/dashboard">
-      <strong style="color: #8B0000;">MediQ</strong>
+    <a class="navbar-brand brand-group" routerLink="/dashboard">
+      <strong class="brand-logo">MediQ</strong>
+      <span class="brand-lab" *ngIf="currentUser?.user?.lab_name">{{ currentUser?.user?.lab_name }}</span>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
-            Dashboard
+      <ul class="navbar-nav ms-auto align-items-lg-center">
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="navGroupOperations" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Operations
           </a>
+          <ul class="dropdown-menu nav-group-menu" aria-labelledby="navGroupOperations">
+            <li>
+              <a class="dropdown-item nav-group-item" routerLink="/orders" routerLinkActive="active">
+                <span class="nav-group-item-title">Orders</span>
+                <span class="nav-group-item-desc">Create and track lab test orders</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item nav-group-item" routerLink="/payments" routerLinkActive="active">
+                <span class="nav-group-item-title">Payments</span>
+                <span class="nav-group-item-desc">Record and manage order payments</span>
+              </a>
+            </li>
+          </ul>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/orders" routerLinkActive="active">
-            Orders
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="navGroupRecords" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Records
           </a>
+          <ul class="dropdown-menu nav-group-menu" aria-labelledby="navGroupRecords">
+            <li>
+              <a class="dropdown-item nav-group-item" routerLink="/patients" routerLinkActive="active">
+                <span class="nav-group-item-title">Patients</span>
+                <span class="nav-group-item-desc">Browse and manage patient records</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item nav-group-item" routerLink="/doctors" routerLinkActive="active">
+                <span class="nav-group-item-title">Doctors</span>
+                <span class="nav-group-item-desc">Manage referring doctors</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item nav-group-item" routerLink="/appointments" routerLinkActive="active">
+                <span class="nav-group-item-title">Appointments</span>
+                <span class="nav-group-item-desc">Schedule and manage doctor appointments</span>
+              </a>
+            </li>
+          </ul>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/payments" routerLinkActive="active">
-            Payments
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="navGroupCatalog" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Catalog
           </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/patients" routerLinkActive="active">
-            Patients
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/doctors" routerLinkActive="active">
-            Doctors
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/tests" routerLinkActive="active">
-            Tests
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/test-categories" routerLinkActive="active">
-            Categories
-          </a>
+          <ul class="dropdown-menu nav-group-menu" aria-labelledby="navGroupCatalog">
+            <li>
+              <a class="dropdown-item nav-group-item" routerLink="/tests" routerLinkActive="active">
+                <span class="nav-group-item-title">Tests</span>
+                <span class="nav-group-item-desc">Manage available lab tests</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item nav-group-item" routerLink="/test-categories" routerLinkActive="active">
+                <span class="nav-group-item-title">Categories</span>
+                <span class="nav-group-item-desc">Organize tests into categories</span>
+              </a>
+            </li>
+          </ul>
         </li>
         <li class="nav-item">
           <a class="nav-link" routerLink="/reports" routerLinkActive="active">
@@ -54,17 +83,14 @@
             Users
           </a>
         </li>
-      </ul>
-
-      <ul class="navbar-nav align-items-lg-center">
-        <!-- ✦ Ask AI magical button -->
+        <li class="nav-divider" aria-hidden="true"></li>
         <li class="nav-item me-lg-2">
           <a routerLink="/ask-ai" class="ai-nav-btn" title="Ask AI">
-            <span class="ai-nav-shimmer"></span>
             <i class="bi bi-stars ai-nav-icon"></i>
             <span class="ai-nav-label">Ask AI</span>
           </a>
         </li>
+        <li class="nav-divider" aria-hidden="true"></li>
         <li class="nav-item me-lg-2">
           <button type="button" class="btn btn-link nav-link theme-toggle p-1"
                   (click)="themeService.toggleTheme()"
@@ -91,20 +117,23 @@
             <li><hr class="dropdown-divider"></li>
             <li class="px-3 pb-1">
               <div class="d-flex justify-content-between small py-1">
-                <span class="text-muted"><i class="bi bi-person me-1"></i>Username</span>
+                <span class="text-muted">Username</span>
                 <span>{{ currentUser?.user?.username }}</span>
               </div>
               <div class="d-flex justify-content-between small py-1">
-                <span class="text-muted"><i class="bi bi-shield-lock me-1"></i>Role</span>
+                <span class="text-muted">Role</span>
                 <span class="badge bg-primary text-capitalize">{{ currentUser?.user?.role }}</span>
               </div>
             </li>
             <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" routerLink="/website" target="_blank">
+              Visit Website
+            </a></li>
             <li><a class="dropdown-item" href="#" (click)="openChangePassword(); $event.preventDefault()">
-              <i class="bi bi-key me-2"></i>Change Password
+              Change Password
             </a></li>
             <li><a class="dropdown-item text-danger" href="#" (click)="logout(); $event.preventDefault()">
-              <i class="bi bi-box-arrow-right me-2"></i>Logout
+              Logout
             </a></li>
           </ul>
         </li>

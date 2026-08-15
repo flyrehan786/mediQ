@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { ToastService } from '../../services/toast.service';
 
 declare var bootstrap: any;
 
@@ -19,11 +20,14 @@ export class OrderDetailComponent implements OnInit {
   resultModal: any;
   selectedOrderItem: any = null;
   testResults: any[] = [];
+  savingResult = false;
+  savingPayment = false;
 
   constructor(
     private route: ActivatedRoute,
     private apiService: ApiService,
-    private formBuilder: FormBuilder
+    private formBuilder: FormBuilder,
+    private toastService: ToastService
   ) { }
 
   ngOnInit() {
@@ -85,8 +89,12 @@ export class OrderDetailComponent implements OnInit {
   updateStatus(status: string) {
     if (confirm(`Change status to ${status}?`)) {
       this.apiService.updateOrderStatus(this.order.id, status).subscribe({
-        next: () => this.loadOrder(this.order.id),
-        error: (error) => console.error('Error:', error)
+        next: () => {
+          const label = status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+          this.toastService.success(`Order status updated to ${label}`);
+          this.loadOrder(this.order.id);
+        },
+        error: (error) => console.error('Error updating order status:', error)
       });
     }
   }
@@ -101,13 +109,19 @@ export class OrderDetailComponent implements OnInit {
   }
 
   submitPayment() {
-    if (this.paymentForm.invalid) return;
+    if (this.paymentForm.invalid || this.savingPayment) return;
+    this.savingPayment = true;
     this.apiService.addPayment(this.paymentForm.value).subscribe({
       next: () => {
+        this.savingPayment = false;
         this.paymentModal.hide();
+        this.toastService.success('Payment recorded successfully');
         this.loadOrder(this.order.id);
       },
-      error: (error) => console.error('Error:', error)
+      error: (error) => {
+        this.savingPayment = false;
+        console.error('Error recording payment:', error);
+      }
     });
   }
 
@@ -127,26 +141,33 @@ export class OrderDetailComponent implements OnInit {
   }
 
   submitResult() {
-    if (this.resultForm.invalid) return;
+    if (this.resultForm.invalid || this.savingResult) return;
+    this.savingResult = true;
     const data = this.resultForm.value;
-    
+    const finish = () => {
+      this.savingResult = false;
+      this.resultModal?.hide();
+      this.toastService.success('Test result saved successfully');
+      this.loadOrder(this.order.id);
+    };
+
     if (this.selectedOrderItem.result_value) {
       // Update existing result
       this.apiService.updateResult(this.selectedOrderItem.id, data).subscribe({
-        next: () => {
-          this.resultModal.hide();
-          this.loadOrder(this.order.id);
-        },
-        error: (error) => console.error('Error:', error)
+        next: () => finish(),
+        error: (error) => {
+          this.savingResult = false;
+          console.error('Error updating result:', error);
+        }
       });
     } else {
       // Add new result
       this.apiService.addResult(data).subscribe({
-        next: () => {
-          this.resultModal.hide();
-          this.loadOrder(this.order.id);
-        },
-        error: (error) => console.error('Error:', error)
+        next: () => finish(),
+        error: (error) => {
+          this.savingResult = false;
+          console.error('Error adding result:', error);
+        }
       });
     }
   }

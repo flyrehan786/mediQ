@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
+const env = require('../config/env');
 
 const auth = async (req, res, next) => {
   try {
@@ -9,7 +10,7 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, env.jwt.secret);
     req.user = decoded;
 
     // Platform super user is not tied to a single lab.
@@ -66,4 +67,15 @@ const superAdminOnly = (req, res, next) => {
   next();
 };
 
-module.exports = { auth, authorize, superAdminOnly };
+// Resolves the effective lab_id to scope a query/write to.
+// Tenant users can NEVER override their own lab_id via query/body params - only the
+// lab_id embedded in their JWT (req.lab_id) is trusted. Only the platform super admin
+// may explicitly target a lab via ?lab_id= or body.lab_id (used for cross-lab admin views).
+const resolveLabId = (req, explicit) => {
+  if (req.isSuperAdmin) {
+    return explicit || null;
+  }
+  return req.lab_id || null;
+};
+
+module.exports = { auth, authorize, superAdminOnly, resolveLabId };

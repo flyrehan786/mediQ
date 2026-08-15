@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { auth, authorize, superAdminOnly } = require('../middleware/auth');
 const db = require('../config/database');
+const env = require('../config/env');
 const { version } = require('../package.json');
 
 // API status / health
@@ -28,7 +29,7 @@ router.get('/', async (req, res) => {
     status: database.connected ? 'OK' : 'DEGRADED',
     message: 'Laboratory Management System API is running',
     version,
-    environment: process.env.NODE_ENV || 'development',
+    environment: env.nodeEnv,
     uptimeSeconds: Math.floor(process.uptime()),
     database,
     endpoints: {
@@ -57,6 +58,7 @@ const labController = require('../controllers/labController');
 const superAdminController = require('../controllers/superAdminController');
 const contactController = require('../controllers/contactController');
 const aiController = require('../controllers/aiController');
+const appointmentController = require('../controllers/appointmentController');
 
 // Auth routes
 router.post('/auth/register-lab', authController.registerLab);
@@ -96,13 +98,25 @@ router.post('/test-categories', auth, authorize('admin', 'receptionist'), testCa
 router.put('/test-categories/:id', auth, authorize('admin', 'receptionist'), testCategoryController.updateCategory);
 router.delete('/test-categories/:id', auth, authorize('admin', 'receptionist'), testCategoryController.deleteCategory);
 
+// Appointment routes
+router.get('/appointments', auth, appointmentController.getAllAppointments);
+router.get('/appointments/:id', auth, appointmentController.getAppointmentById);
+router.post('/appointments', auth, authorize('admin', 'receptionist'), appointmentController.createAppointment);
+router.put('/appointments/:id', auth, authorize('admin', 'receptionist'), appointmentController.updateAppointment);
+router.put('/appointments/:id/status', auth, authorize('admin', 'receptionist'), appointmentController.updateAppointmentStatus);
+router.delete('/appointments/:id', auth, authorize('admin'), appointmentController.deleteAppointment);
+
 // Order routes
 router.get('/orders', auth, orderController.getAllOrders);
 router.get('/orders/:id', auth, orderController.getOrderById);
 router.post('/orders', auth, orderController.createOrder);
+router.put('/orders/:id', auth, orderController.updateOrder);
 router.put('/orders/:id/status', auth, orderController.updateOrderStatus);
+router.delete('/orders/:id', auth, authorize('admin'), orderController.deleteOrder);
 router.get('/payments', auth, orderController.getAllPayments);
 router.post('/payments', auth, orderController.addPayment);
+router.put('/payments/:id', auth, orderController.updatePayment);
+router.delete('/payments/:id', auth, authorize('admin'), orderController.deletePayment);
 
 // Result routes
 router.post('/results', auth, authorize('admin', 'lab_technician'), resultController.addResult);
@@ -124,7 +138,7 @@ router.put('/users/:id', auth, authorize('admin'), userController.updateUser);
 router.delete('/users/:id', auth, authorize('admin'), userController.deleteUser);
 
 // Lab routes
-router.get('/labs', auth, authorize('admin'), labController.getAllLabs);
+router.get('/labs', auth, superAdminOnly, labController.getAllLabs);
 router.delete('/users/:id/permanent', auth, authorize('admin'), userController.permanentDeleteUser);
 router.patch('/users/:id/toggle-status', auth, authorize('admin'), userController.toggleUserStatus);
 router.post('/users/:id/change-password', auth, userController.changePassword);

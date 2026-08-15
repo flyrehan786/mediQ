@@ -14,8 +14,8 @@ export class SuperAdminGuard implements CanActivate {
     }
 
     if (this.authService.isAuthenticated()) {
-      // Authenticated but not a super admin -> send to the lab dashboard.
-      this.router.navigate(['/dashboard']);
+      // Authenticated but not a super admin -> send to the main app.
+      this.router.navigate(['/orders']);
       return false;
     }
 

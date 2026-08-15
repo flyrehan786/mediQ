@@ -13,6 +13,7 @@ import { ThemeService } from './services/theme.service';
       </video>
     </div>
     <router-outlet></router-outlet>
+    <app-toast-container></app-toast-container>
   `,
   styleUrls: ['./app.component.css']
 })

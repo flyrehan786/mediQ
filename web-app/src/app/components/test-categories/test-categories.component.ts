@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 
 declare var bootstrap: any;
 
@@ -22,8 +23,14 @@ export class TestCategoriesComponent implements OnInit {
   editMode = false;
   selectedCategoryId: number | null = null;
   modal: any;
+  saving = false;
 
-  constructor(private apiService: ApiService, private formBuilder: FormBuilder, private authService: AuthService) { }
+  constructor(
+    private apiService: ApiService,
+    private formBuilder: FormBuilder,
+    private authService: AuthService,
+    private toastService: ToastService
+  ) { }
 
   ngOnInit() {
     this.initForm();
@@ -91,28 +98,53 @@ export class TestCategoriesComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.categoryForm.invalid) {
+    if (this.categoryForm.invalid || this.saving) {
+      if (this.categoryForm.invalid) {
+        this.categoryForm.markAllAsTouched();
+        this.toastService.warning('Please fill all required fields');
+      }
       return;
     }
     const data = this.categoryForm.value;
+    this.saving = true;
 
     if (this.editMode && this.selectedCategoryId) {
-      this.apiService.updateTestCategory(this.selectedCategoryId, data).subscribe(() => {
-        this.modal.hide();
-        this.loadCategories();
+      this.apiService.updateTestCategory(this.selectedCategoryId, data).subscribe({
+        next: () => {
+          this.saving = false;
+          this.modal.hide();
+          this.toastService.success('Category updated successfully!');
+          this.loadCategories();
+        },
+        error: (error) => {
+          this.saving = false;
+          console.error('Error updating category:', error);
+        }
       });
     } else {
-      this.apiService.createTestCategory(data).subscribe(() => {
-        this.modal.hide();
-        this.loadCategories();
+      this.apiService.createTestCategory(data).subscribe({
+        next: () => {
+          this.saving = false;
+          this.modal.hide();
+          this.toastService.success('Category created successfully!');
+          this.loadCategories();
+        },
+        error: (error) => {
+          this.saving = false;
+          console.error('Error creating category:', error);
+        }
       });
     }
   }
 
   deleteCategory(id: number) {
-    if (confirm('Are you sure?')) {
-      this.apiService.deleteTestCategory(id).subscribe(() => {
-        this.loadCategories();
+    if (confirm('Are you sure you want to delete this category?')) {
+      this.apiService.deleteTestCategory(id).subscribe({
+        next: () => {
+          this.toastService.success('Category deleted successfully');
+          this.loadCategories();
+        },
+        error: (error) => console.error('Error deleting category:', error)
       });
     }
   }

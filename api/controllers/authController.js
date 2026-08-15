@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
+const env = require('../config/env');
 const emailService = require('../services/emailService');
 
 exports.login = async (req, res) => {
@@ -29,8 +30,8 @@ exports.login = async (req, res) => {
     if (user.role === 'super_admin') {
       const token = jwt.sign(
         { id: user.id, username: user.username, role: user.role },
-        process.env.JWT_SECRET,
-        { expiresIn: process.env.JWT_EXPIRE }
+        env.jwt.secret,
+        { expiresIn: env.jwt.expiresIn }
       );
 
       return res.json({
@@ -53,7 +54,7 @@ exports.login = async (req, res) => {
     }
 
     // Block access until the lab has been approved by the platform super user.
-    const [labs] = await db.query('SELECT status FROM labs WHERE id = ?', [user.lab_id]);
+    const [labs] = await db.query('SELECT status, name FROM labs WHERE id = ?', [user.lab_id]);
     if (labs.length && labs[0].status && labs[0].status !== 'approved') {
       const message = labs[0].status === 'rejected'
         ? 'Your laboratory registration has been rejected. Please contact support.'
@@ -63,8 +64,8 @@ exports.login = async (req, res) => {
 
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role, lab_id: user.lab_id },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRE }
+      env.jwt.secret,
+      { expiresIn: env.jwt.expiresIn }
     );
 
     res.json({
@@ -75,7 +76,8 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role,
         full_name: user.full_name,
-        lab_id: user.lab_id
+        lab_id: user.lab_id,
+        lab_name: labs.length ? labs[0].name : null
       }
     });
   } catch (error) {

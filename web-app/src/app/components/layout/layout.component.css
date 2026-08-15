@@ -1,95 +1,186 @@
 /* Bootstrap Default Theme Styling */
 
-/* ── Ask AI magical navbar button ───────────────────────────────────── */
+/* Compact navbar */
+.navbar {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+  min-height: 52px;
+}
+
+/* ── Ask AI navbar button ───────────────────────────────────── */
 .ai-nav-btn {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 16px;
+  padding: 4px 14px;
   border-radius: 999px;
-  background: linear-gradient(120deg, #f472b6, #a855f7 30%, #6366f1 55%, #3b82f6 75%, #06b6d4);
-  background-size: 300% 300%;
-  color: #fff !important;
+  background: rgba(99, 102, 241, 0.1);
+  color: #4f46e5 !important;
   font-size: 0.82rem;
   font-weight: 600;
   text-decoration: none;
   border: none;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.15) inset, 0 3px 14px rgba(139, 92, 246, 0.5);
-  transition: box-shadow 0.25s, transform 0.2s;
   white-space: nowrap;
-  animation: aiGradientShift 6s ease infinite, aiAuraPulse 3s ease-in-out infinite;
+  transition: background-color 0.2s;
 }
 .ai-nav-btn:hover {
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.3) inset, 0 6px 22px rgba(139, 92, 246, 0.75);
-  transform: translateY(-2px) scale(1.03);
-  color: #fff !important;
+  background: rgba(99, 102, 241, 0.18);
+  color: #4f46e5 !important;
 }
-@keyframes aiGradientShift {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-@keyframes aiAuraPulse {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,0.15) inset, 0 3px 14px rgba(139, 92, 246, 0.5); }
-  50%       { box-shadow: 0 0 0 1px rgba(255,255,255,0.15) inset, 0 3px 22px rgba(139, 92, 246, 0.8); }
-}
-/* Animated shimmer sweep */
-.ai-nav-shimmer {
-  position: absolute;
-  top: 0; left: -75%;
-  width: 55%; height: 100%;
-  background: linear-gradient(
-    120deg,
-    transparent 30%,
-    rgba(255,255,255,0.4) 50%,
-    transparent 70%
-  );
-  transform: skewX(-15deg);
-  animation: navShimmer 2.6s infinite;
-}
-@keyframes navShimmer {
-  0%   { left: -75%; }
-  55%  { left: 125%; }
-  100% { left: 125%; }
-}
-/* Star icon pulse */
 .ai-nav-icon {
-  font-size: 0.9rem;
-  animation: starPulse 2s ease-in-out infinite;
+  font-size: 0.85rem;
 }
-@keyframes starPulse {
-  0%, 100% { transform: scale(1)   rotate(0deg);   opacity: 1; }
-  50%       { transform: scale(1.25) rotate(15deg); opacity: 0.85; }
+
+:host-context([data-bs-theme="dark"]) .ai-nav-btn {
+  background: rgba(129, 140, 248, 0.16);
+  color: #a5b4fc !important;
+}
+:host-context([data-bs-theme="dark"]) .ai-nav-btn:hover {
+  background: rgba(129, 140, 248, 0.26);
+  color: #a5b4fc !important;
 }
 
 /* Main container */
 .main-container {
   padding: 2rem;
-  min-height: calc(100vh - 56px);
+  min-height: calc(100vh - 52px);
 }
 
 /* Navbar active link styling */
+.navbar-nav .nav-link {
+  position: relative;
+  font-weight: 500;
+  padding-bottom: 0.4rem;
+}
+
 .navbar-nav .nav-link.active {
   font-weight: 600;
-  background-color: rgba(0, 0, 0, 0.05);
-  border-radius: 0.25rem;
+  background-color: transparent;
+  border-radius: 0;
+  color: #8B0000;
+}
+
+.navbar-nav .nav-link.active::after {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background-color: #8B0000;
 }
 
 :host-context([data-bs-theme="dark"]) .navbar-nav .nav-link.active {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: transparent;
+  color: #ff8080;
+}
+
+:host-context([data-bs-theme="dark"]) .navbar-nav .nav-link.active::after {
+  background-color: #ff8080;
 }
 
 /* Navbar brand styling */
-.navbar-brand {
-  font-size: 1.5rem;
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.nav-divider {
+  width: 1px;
+  align-self: stretch;
+  min-height: 1.5rem;
+  margin: 0 0.75rem;
+  background-color: rgba(0, 0, 0, 0.12);
+}
+
+:host-context([data-bs-theme="dark"]) .nav-divider {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+@media (max-width: 991px) {
+  .nav-divider {
+    display: none;
+  }
+}
+
+.brand-logo {
+  font-family: 'Barlow', sans-serif;
+  font-size: 1.35rem;
   font-weight: 700;
+  color: #8B0000;
+}
+
+.brand-lab {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #6c757d;
 }
 
 /* Dropdown menu styling */
 .dropdown-menu {
   min-width: 250px;
+}
+
+.nav-group-menu {
+  min-width: 260px;
+  padding: 0.5rem;
+}
+
+.nav-group-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  white-space: normal;
+}
+
+.nav-group-item-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.nav-group-item-desc {
+  font-size: 0.78rem;
+  color: #6c757d;
+}
+
+.nav-group-item:hover,
+.nav-group-item:focus {
+  background-color: rgba(139, 0, 0, 0.08);
+  color: inherit;
+}
+
+.nav-group-item:hover .nav-group-item-desc,
+.nav-group-item:focus .nav-group-item-desc {
+  color: #6c757d;
+}
+
+/* Override Bootstrap's default blue "active" state so the title stays
+   legible instead of dark red text on a blue background. */
+.nav-group-item.active {
+  background-color: rgba(139, 0, 0, 0.1);
+  color: inherit;
+}
+
+.nav-group-item.active .nav-group-item-title {
+  color: #8B0000;
+}
+
+.nav-group-item.active .nav-group-item-desc {
+  color: #6c757d;
+}
+
+:host-context([data-bs-theme="dark"]) .nav-group-item:hover,
+:host-context([data-bs-theme="dark"]) .nav-group-item:focus,
+:host-context([data-bs-theme="dark"]) .nav-group-item.active {
+  background-color: rgba(255, 128, 128, 0.14);
+}
+
+:host-context([data-bs-theme="dark"]) .nav-group-item.active .nav-group-item-title {
+  color: #ff8080;
 }
 
 .user-dropdown {

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { ToastService } from '../../services/toast.service';
 declare var bootstrap: any;
 
 @Component({
@@ -26,7 +27,8 @@ export class NewOrderComponent implements OnInit {
   constructor(
     private formBuilder: FormBuilder,
     private apiService: ApiService,
-    private router: Router
+    private router: Router,
+    private toastService: ToastService
   ) { }
 
   ngOnInit() {
@@ -110,8 +112,12 @@ export class NewOrderComponent implements OnInit {
   }
 
   onSubmit() {
+    if (this.loading) {
+      return;
+    }
     if (this.orderForm.invalid || this.selectedTests.length === 0) {
-      alert('Please select patient and at least one test');
+      this.orderForm.markAllAsTouched();
+      this.toastService.warning('Please select a patient and at least one test');
       return;
     }
 
@@ -123,12 +129,11 @@ export class NewOrderComponent implements OnInit {
 
     this.apiService.createOrder(orderData).subscribe({
       next: (response) => {
-        alert('Order created successfully!');
+        this.toastService.success('Order created successfully! Order Number: ' + (response.order_number || ''));
         this.router.navigate(['/orders', response.id]);
       },
       error: (error) => {
         console.error('Error creating order:', error);
-        alert('Error creating order');
         this.loading = false;
       }
     });
@@ -173,8 +178,12 @@ export class NewOrderComponent implements OnInit {
   }
 
   onPatientSubmit() {
+    if (this.loading) {
+      return;
+    }
     if (this.patientForm.invalid) {
-      alert('Please fill all required fields');
+      this.patientForm.markAllAsTouched();
+      this.toastService.warning('Please fill all required fields');
       return;
     }
 
@@ -183,21 +192,24 @@ export class NewOrderComponent implements OnInit {
       next: (response) => {
         this.loading = false;
         this.patientModal.hide();
-        alert('Patient created successfully! Patient Code: ' + response.patient_code);
+        this.toastService.success('Patient created successfully! Patient Code: ' + response.patient_code);
         this.loadPatients();
         this.orderForm.patchValue({ patient_id: response.id });
       },
       error: (error) => {
         this.loading = false;
         console.error('Error creating patient:', error);
-        alert('Error creating patient: ' + (error.error?.error || 'Unknown error'));
       }
     });
   }
 
   onDoctorSubmit() {
+    if (this.loading) {
+      return;
+    }
     if (this.doctorForm.invalid) {
-      alert('Please fill all required fields');
+      this.doctorForm.markAllAsTouched();
+      this.toastService.warning('Please fill all required fields');
       return;
     }
 
@@ -206,14 +218,13 @@ export class NewOrderComponent implements OnInit {
       next: (response) => {
         this.loading = false;
         this.doctorModal.hide();
-        alert('Doctor created successfully!');
+        this.toastService.success('Doctor created successfully!');
         this.loadDoctors();
         this.orderForm.patchValue({ doctor_id: response.data.id });
       },
       error: (error) => {
         this.loading = false;
         console.error('Error creating doctor:', error);
-        alert('Error creating doctor: ' + (error.error?.error || 'Unknown error'));
       }
     });
   }

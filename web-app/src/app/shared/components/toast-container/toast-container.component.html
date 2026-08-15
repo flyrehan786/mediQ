@@ -1,0 +1,18 @@
+<div class="toast-stack" aria-live="polite" aria-atomic="true">
+  <div
+    *ngFor="let toast of (toastService.toasts$ | async)"
+    class="app-toast"
+    [ngClass]="'app-toast-' + toast.type"
+    role="alert">
+    <div class="app-toast-icon">
+      <i class="bi" [ngClass]="iconFor(toast.type)"></i>
+    </div>
+    <div class="app-toast-body">
+      <div class="app-toast-title">{{ toast.title }}</div>
+      <div class="app-toast-message">{{ toast.message }}</div>
+    </div>
+    <button type="button" class="app-toast-close" (click)="dismiss(toast.id)" aria-label="Close">
+      <i class="bi bi-x"></i>
+    </button>
+  </div>
+</div>
