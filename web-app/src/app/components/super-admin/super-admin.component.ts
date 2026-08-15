@@ -24,7 +24,7 @@ export class SuperAdminComponent implements OnInit {
   labs: any[] = [];
   labsTotal = 0;
   labsPage = 1;
-  labsLimit = 10;
+  labsLimit = 50;
   labSearch = '';
   labStatusFilter = '';
   labsLoading = false;
@@ -33,7 +33,7 @@ export class SuperAdminComponent implements OnInit {
   users: any[] = [];
   usersTotal = 0;
   usersPage = 1;
-  usersLimit = 10;
+  usersLimit = 50;
   userSearch = '';
   userLabFilter = '';
   userRoleFilter = '';
@@ -52,7 +52,7 @@ export class SuperAdminComponent implements OnInit {
   patients: any[] = [];
   patientsTotal = 0;
   patientsPage = 1;
-  patientsLimit = 10;
+  patientsLimit = 50;
   patientSearch = '';
   patientLabFilter = '';
   patientsLoading = false;
@@ -66,7 +66,7 @@ export class SuperAdminComponent implements OnInit {
   doctors: any[] = [];
   doctorsTotal = 0;
   doctorsPage = 1;
-  doctorsLimit = 10;
+  doctorsLimit = 50;
   doctorSearch = '';
   doctorLabFilter = '';
   doctorsLoading = false;
@@ -80,7 +80,7 @@ export class SuperAdminComponent implements OnInit {
   tests: any[] = [];
   testsTotal = 0;
   testsPage = 1;
-  testsLimit = 10;
+  testsLimit = 50;
   testSearch = '';
   testLabFilter = '';
   testsLoading = false;
@@ -94,7 +94,7 @@ export class SuperAdminComponent implements OnInit {
   orders: any[] = [];
   ordersTotal = 0;
   ordersPage = 1;
-  ordersLimit = 10;
+  ordersLimit = 50;
   orderSearch = '';
   orderLabFilter = '';
   orderStatusFilter = '';
@@ -110,7 +110,7 @@ export class SuperAdminComponent implements OnInit {
   payments: any[] = [];
   paymentsTotal = 0;
   paymentsPage = 1;
-  paymentsLimit = 15;
+  paymentsLimit = 50;
   paymentSearch = '';
   paymentLabFilter = '';
   paymentMethodFilter = '';

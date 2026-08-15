@@ -173,7 +173,7 @@ ${topLabs.map(l => `- ${l.name}: Rs.${fmt(l.revenue)} (${l.order_count} orders)`
 }
 
 // ---------------------------------------------------------------------------
-// Call Gemini 1.5 Flash REST API (no SDK needed — pure HTTPS)
+// Call Gemini Flash REST API (no SDK needed — pure HTTPS)
 // ---------------------------------------------------------------------------
 function callGemini(systemContext, userQuestion, apiKey) {
   return new Promise((resolve, reject) => {
@@ -202,7 +202,7 @@ ${systemContext}`;
 
     const options = {
       hostname: 'generativelanguage.googleapis.com',
-      path: `/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      path: `/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -249,6 +249,7 @@ exports.askAi = async (req, res) => {
     }
 
     const apiKey = env.gemini.apiKey;
+    console.log('[AI] Received question:', question);
     if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY_HERE') {
       return res.status(503).json({
         error: 'AI feature is not configured. Please add your GEMINI_API_KEY to the backend .env file. Get a free key at https://aistudio.google.com'

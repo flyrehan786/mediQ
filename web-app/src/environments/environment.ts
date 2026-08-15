@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
-  apiUrl: 'https://mediq-api.vercel.app/api',
-  // apiUrl: 'http://localhost:4000/api',
+  // apiUrl: 'https://ilab-2-0-2leu.vercel.app/api'
+  apiUrl: 'http://localhost:4000/api'
 };
  
