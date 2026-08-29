@@ -47,12 +47,13 @@
               <td><span class="badge" [ngClass]="getStatusBadgeClass(appointment.status)">{{ getStatusLabel(appointment.status) }}</span></td>
               <td>
                 <div class="dropdown d-inline-block me-1">
-                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                          data-bs-toggle="dropdown" data-bs-auto-close="true">
                     Status
                   </button>
-                  <ul class="dropdown-menu">
+                  <ul class="dropdown-menu dropdown-menu-end">
                     <li *ngFor="let option of statusOptions">
-                      <a class="dropdown-item" [class.active]="option === appointment.status" (click)="updateStatus(appointment, option)">
+                      <a class="dropdown-item" href="javascript:void(0)" [class.active]="option === appointment.status" (click)="updateStatus(appointment, option)">
                         {{ getStatusLabel(option) }}
                       </a>
                     </li>

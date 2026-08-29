@@ -1,1 +1,11 @@
 /* Appointments specific styles */
+
+/* Bootstrap's .table-responsive forces overflow-y clipping once overflow-x is set,
+   which cuts off/misplaces the status dropdown menu. Let it escape the scroll box. */
+.table-responsive {
+  overflow: visible;
+}
+
+.dropdown-menu {
+  z-index: 1050;
+}
