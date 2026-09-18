@@ -38,6 +38,10 @@ export class DoctorsComponent implements OnInit {
     this.loadDoctors();
   }
 
+  callIrfanMethod(){
+    console.log('Congratulations Irfan, You successfully called this method.')
+  }
+
   initForm() {
     this.doctorForm = this.formBuilder.group({
       name: ['', Validators.required],

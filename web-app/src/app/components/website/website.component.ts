@@ -1,4 +1,4 @@
-import { Component, AfterViewInit, ElementRef } from '@angular/core';
+import { Component, AfterViewInit, ElementRef, HostListener } from '@angular/core';
 import { ApiService } from '../../services/api.service';
 
 @Component({
@@ -12,6 +12,7 @@ export class WebsiteComponent implements AfterViewInit {
   contactSent = false;
   contactError = '';
   contactLoading = false;
+  showBackToTop = false;
 
   contact = {
     name: '',
@@ -45,6 +46,15 @@ export class WebsiteComponent implements AfterViewInit {
 
   closeMenu() {
     this.mobileMenuOpen = false;
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll() {
+    this.showBackToTop = window.scrollY > 400;
+  }
+
+  scrollToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   submitContact() {
