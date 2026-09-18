@@ -6,6 +6,179 @@
   </div>
 
   <div *ngIf="!loading">
+    <!-- Subscription expiry notification -->
+    <div class="alert d-flex align-items-center justify-content-between gap-2 mb-3"
+         *ngIf="subscription && (subscription.expiringSoon || subscription.expired)"
+         [class.alert-danger]="subscription.expired"
+         [class.alert-warning]="!subscription.expired && subscription.expiringSoon">
+      <div>
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span *ngIf="subscription.expired">
+          Your <strong>{{ subscription.planLabel }}</strong> subscription has expired. Please contact the platform administrator to reactivate your account.
+        </span>
+        <span *ngIf="!subscription.expired && subscription.expiringSoon">
+          Your <strong>{{ subscription.planLabel }}</strong> subscription expires in
+          <strong>{{ subscription.daysLeft }} day{{ subscription.daysLeft === 1 ? '' : 's' }}</strong>. Renew soon to avoid interruption.
+        </span>
+      </div>
+    </div>
+
+    <!-- Plan usage -->
+    <div class="card mb-3 plan-usage-card" *ngIf="subscription">
+      <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0">Plan Usage — {{ subscription.planLabel }}</h5>
+        <span class="badge"
+              [class.bg-success]="subscription.accountStatus === 'active'"
+              [class.bg-danger]="subscription.accountStatus === 'expired'"
+              [class.bg-secondary]="subscription.accountStatus === 'suspended'">{{ subscription.accountStatus | titlecase }}</span>
+      </div>
+      <div class="card-body">
+        <!-- Overall billing cycle progress -->
+        <div class="mb-2" *ngIf="cycleTotalDays">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>{{ cyclePercent }}% used</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar"
+                 [class.bg-danger]="subscription.expired"
+                 [class.bg-warning]="!subscription.expired && subscription.expiringSoon"
+                 [style.width.%]="cyclePercent"></div>
+          </div>
+        </div>
+
+        <!-- Plan / billing summary -->
+        <div class="row g-3 mb-4 plan-summary">
+          <div class="col-6 col-md-2">
+            <div class="text-muted small">Plan</div>
+            <div class="fw-semibold text-capitalize">{{ subscription.planLabel }}</div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="text-muted small">Billing cycle started</div>
+            <div class="fw-semibold">{{ subscription.subscriptionStart ? (subscription.subscriptionStart | date:'mediumDate') : '-' }}</div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="text-muted small">Days used</div>
+            <div class="fw-semibold" *ngIf="cycleTotalDays">{{ cycleDaysUsed }} / {{ cycleTotalDays }} days ({{ cyclePercent }}%)</div>
+            <div class="fw-semibold" *ngIf="!cycleTotalDays">-</div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="text-muted small">Days remaining</div>
+            <div class="fw-semibold" [class.text-danger]="subscription.expired" [class.text-warning]="subscription.expiringSoon && !subscription.expired">
+              <span *ngIf="subscription.daysLeft === null">No expiry</span>
+              <span *ngIf="subscription.daysLeft !== null">{{ subscription.daysLeft >= 0 ? subscription.daysLeft + ' days left' : 'Expired' }}</span>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="text-muted small">Renewal / expiry date</div>
+            <div class="fw-semibold">{{ subscription.subscriptionEnd ? (subscription.subscriptionEnd | date:'mediumDate') : 'No expiry' }}</div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="text-muted small">Cycle length</div>
+            <div class="fw-semibold">{{ cycleTotalDays ? cycleTotalDays + ' days' : 'No expiry' }}</div>
+          </div>
+        </div>
+
+        <hr>
+        <h6 class="text-muted mb-3">Resource usage</h6>
+        <div class="d-flex flex-wrap gap-3 resource-usage-row">
+          <div class="resource-usage-box">
+            <div class="d-flex justify-content-between align-items-center mb-2 gap-3">
+              <span class="fw-semibold text-nowrap">User Accounts</span>
+              <span class="badge bg-secondary" *ngIf="!subscription.usage.users.max">Unlimited</span>
+              <span class="text-muted small" *ngIf="subscription.usage.users.max">{{ subscription.usage.users.used }} / {{ subscription.usage.users.max }}</span>
+            </div>
+            <div class="progress" style="height: 8px;" *ngIf="subscription.usage.users.max">
+              <div class="progress-bar"
+                   [class.bg-danger]="subscription.usage.users.used >= subscription.usage.users.max"
+                   [class.bg-warning]="subscription.usage.users.percent >= 80 && subscription.usage.users.used < subscription.usage.users.max"
+                   [style.width.%]="subscription.usage.users.percent"></div>
+            </div>
+            <div class="small text-muted mt-2 text-nowrap" *ngIf="subscription.usage.users.max">
+              {{ subscription.usage.users.remaining }} remaining ({{ subscription.usage.users.percent }}% used)
+            </div>
+            <div class="small text-muted mt-2 text-nowrap" *ngIf="!subscription.usage.users.max">
+              {{ subscription.usage.users.used }} stored &middot; no limit on this plan
+            </div>
+          </div>
+          <div class="resource-usage-box">
+            <div class="d-flex justify-content-between align-items-center mb-2 gap-3">
+              <span class="fw-semibold text-nowrap">Orders This Month</span>
+              <span class="badge bg-secondary" *ngIf="!subscription.usage.ordersThisMonth.max">Unlimited</span>
+              <span class="text-muted small" *ngIf="subscription.usage.ordersThisMonth.max">{{ subscription.usage.ordersThisMonth.used }} / {{ subscription.usage.ordersThisMonth.max }}</span>
+            </div>
+            <div class="progress" style="height: 8px;" *ngIf="subscription.usage.ordersThisMonth.max">
+              <div class="progress-bar"
+                   [class.bg-danger]="subscription.usage.ordersThisMonth.used >= subscription.usage.ordersThisMonth.max"
+                   [class.bg-warning]="subscription.usage.ordersThisMonth.percent >= 80 && subscription.usage.ordersThisMonth.used < subscription.usage.ordersThisMonth.max"
+                   [style.width.%]="subscription.usage.ordersThisMonth.percent"></div>
+            </div>
+            <div class="small text-muted mt-2 text-nowrap" *ngIf="subscription.usage.ordersThisMonth.max">
+              {{ subscription.usage.ordersThisMonth.remaining }} remaining ({{ subscription.usage.ordersThisMonth.percent }}% used)
+            </div>
+            <div class="small text-muted mt-2 text-nowrap" *ngIf="!subscription.usage.ordersThisMonth.max">
+              {{ subscription.usage.ordersThisMonth.used }} stored &middot; no limit on this plan
+            </div>
+          </div>
+
+          <div class="resource-usage-box">
+            <div class="d-flex justify-content-between align-items-center mb-2 gap-3">
+              <span class="fw-semibold text-nowrap">Plan Price</span>
+            </div>
+            <div class="fs-5 fw-semibold">
+              {{ subscription.planPrice === null ? 'Custom' : (subscription.planPrice === 0 ? 'Free' : ('Rs.' + subscription.planPrice)) }}
+              <span class="small text-muted fw-normal" *ngIf="subscription.planPrice">/month</span>
+            </div>
+            <div class="small text-muted mt-2 text-nowrap">Billed every {{ cycleTotalDays || 30 }} days</div>
+          </div>
+
+          <div class="resource-usage-box">
+            <div class="fw-semibold mb-2 text-nowrap">What's included</div>
+            <ul class="plan-features-list mb-0">
+              <li *ngFor="let f of currentPlanFeatures"><i class="bi bi-check2 text-success me-1"></i>{{ f }}</li>
+            </ul>
+          </div>
+
+          <div class="resource-usage-box upgrade-box" *ngIf="isAdmin && nextPlan && !pendingPlanChangeRequest">
+            <div class="fw-semibold mb-2 text-nowrap"><i class="bi bi-rocket-takeoff me-1"></i>Need more capacity?</div>
+            <div class="small text-muted mb-2">Upgrade to <strong>{{ nextPlan.label }}</strong> for higher limits.</div>
+            <button class="btn btn-sm btn-primary w-100" [disabled]="requestingPlanChange" (click)="quickRequestUpgrade(nextPlan.key)">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="requestingPlanChange"></span>
+              Request Upgrade to {{ nextPlan.label }}
+            </button>
+          </div>
+        </div>
+
+
+        <!-- Plan change request (admin only) -->
+        <div class="mt-4 pt-3 border-top" *ngIf="isAdmin">
+          <div *ngIf="pendingPlanChangeRequest" class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 mb-0">
+            <span>
+              <i class="bi bi-hourglass-split me-2"></i>
+              Your request to switch to <strong>{{ pendingPlanChangeRequest.requested_plan | titlecase }}</strong>
+              is pending review by the platform administrator.
+            </span>
+            <button class="btn btn-sm btn-outline-danger" [disabled]="revokingPlanChangeRequest" (click)="revokePlanChangeRequest()">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="revokingPlanChangeRequest"></span>
+              Revoke Request
+            </button>
+          </div>
+          <div *ngIf="!pendingPlanChangeRequest" class="d-flex flex-wrap align-items-center gap-2">
+            <label class="form-label mb-0 me-1">Request a plan change:</label>
+            <select class="form-select form-select-sm" style="max-width: 200px;" [(ngModel)]="requestPlan">
+              <option value="" disabled selected>Select a plan...</option>
+              <option *ngFor="let p of availablePlans" [value]="p.key" [disabled]="p.key === subscription.plan">
+                {{ p.label }}{{ p.key === subscription.plan ? ' (current)' : '' }}
+              </option>
+            </select>
+            <button class="btn btn-sm btn-primary" [disabled]="!requestPlan || requestingPlanChange" (click)="submitPlanChangeRequest()">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="requestingPlanChange"></span>
+              Submit Request
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- KPI Cards Row -->
     <div class="row g-3 mb-3">
       <div class="col-md-3">

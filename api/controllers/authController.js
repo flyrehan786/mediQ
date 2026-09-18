@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/database');
 const env = require('../config/env');
 const emailService = require('../services/emailService');
+const PLANS = require('../config/plans');
 
 exports.login = async (req, res) => {
   try {
@@ -54,12 +55,31 @@ exports.login = async (req, res) => {
     }
 
     // Block access until the lab has been approved by the platform super user.
-    const [labs] = await db.query('SELECT status, name FROM labs WHERE id = ?', [user.lab_id]);
+    const [labs] = await db.query('SELECT status, name, plan, subscription_end, account_status FROM labs WHERE id = ?', [user.lab_id]);
     if (labs.length && labs[0].status && labs[0].status !== 'approved') {
       const message = labs[0].status === 'rejected'
         ? 'Your laboratory registration has been rejected. Please contact support.'
         : 'Your laboratory is awaiting approval. Please contact your administrator.';
       return res.status(403).json({ error: message });
+    }
+
+    // Lazily flip an expired subscription so the check below always reflects reality.
+    if (labs.length) {
+      const lab = labs[0];
+      const isPastDue = lab.subscription_end && new Date(lab.subscription_end) < new Date(new Date().toDateString());
+      if (isPastDue && lab.account_status === 'active') {
+        await db.query("UPDATE labs SET account_status = 'expired' WHERE id = ?", [user.lab_id]);
+        lab.account_status = 'expired';
+      }
+
+      if (lab.account_status === 'expired') {
+        return res.status(403).json({
+          error: 'Your subscription has expired. Please contact the platform administrator to reactivate your account.'
+        });
+      }
+      if (lab.account_status === 'suspended') {
+        return res.status(403).json({ error: 'Your account has been suspended. Please contact support.' });
+      }
     }
 
     const token = jwt.sign(
@@ -91,11 +111,24 @@ exports.registerLab = async (req, res) => {
     await connection.beginTransaction();
 
     const { name, username, email, password, phone, address, registration_number } = req.body;
+    const planKey = PLANS[req.body.plan] ? req.body.plan : 'starter';
+    const plan = PLANS[planKey];
+
+    const subscriptionStart = new Date();
+    const subscriptionEnd = plan.durationDays
+      ? new Date(subscriptionStart.getTime() + plan.durationDays * 24 * 60 * 60 * 1000)
+      : null;
 
     // 1. Create the lab (pending approval by the platform super user)
     const [labResult] = await connection.query(
-      'INSERT INTO labs (name, email, phone, address, registration_number, status) VALUES (?, ?, ?, ?, ?, ?)',
-      [name, email, phone, address, registration_number, 'pending']
+      `INSERT INTO labs
+        (name, email, phone, address, registration_number, status,
+         plan, max_users, max_orders_per_month, subscription_start, subscription_end, account_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        name, email, phone, address, registration_number, 'pending',
+        planKey, plan.maxUsers, plan.maxOrdersPerMonth, subscriptionStart, subscriptionEnd, 'active'
+      ]
     );
     const labId = labResult.insertId;
 

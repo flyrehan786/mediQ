@@ -59,6 +59,7 @@ const superAdminController = require('../controllers/superAdminController');
 const contactController = require('../controllers/contactController');
 const aiController = require('../controllers/aiController');
 const appointmentController = require('../controllers/appointmentController');
+const subscriptionController = require('../controllers/subscriptionController');
 
 // Auth routes
 router.post('/auth/register-lab', authController.registerLab);
@@ -127,6 +128,12 @@ router.get('/results/order/:orderId', auth, resultController.getResultsByOrder);
 // Dashboard routes
 router.get('/dashboard/stats', auth, dashboardController.getDashboardStats);
 
+// Subscription routes (tenant)
+router.get('/subscription/status', auth, subscriptionController.getStatus);
+router.post('/subscription/plan-change-request', auth, authorize('admin'), subscriptionController.requestPlanChange);
+router.get('/subscription/plan-change-requests', auth, subscriptionController.getMyPlanChangeRequests);
+router.patch('/subscription/plan-change-requests/:id/revoke', auth, authorize('admin'), subscriptionController.revokePlanChangeRequest);
+
 // AI Ask routes
 router.post('/ai/ask', auth, aiController.askAi);
 
@@ -152,6 +159,11 @@ router.get('/admin/labs', auth, superAdminOnly, superAdminController.getAllLabs)
 router.get('/admin/labs/:id', auth, superAdminOnly, superAdminController.getLabById);
 router.patch('/admin/labs/:id/status', auth, superAdminOnly, superAdminController.updateLabStatus);
 router.delete('/admin/labs/:id', auth, superAdminOnly, superAdminController.deleteLab);
+router.post('/admin/labs/:id/reactivate', auth, superAdminOnly, subscriptionController.reactivateLab);
+router.post('/admin/labs/:id/suspend', auth, superAdminOnly, subscriptionController.suspendLab);
+
+router.get('/admin/plan-change-requests', auth, superAdminOnly, subscriptionController.getAllPlanChangeRequests);
+router.patch('/admin/plan-change-requests/:id/review', auth, superAdminOnly, subscriptionController.reviewPlanChangeRequest);
 
 router.get('/admin/users', auth, superAdminOnly, superAdminController.getAllUsers);
 router.post('/admin/users', auth, superAdminOnly, superAdminController.createUser);

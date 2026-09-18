@@ -22,6 +22,17 @@
             <span class="badge bg-warning text-dark ms-1" *ngIf="stats.labs?.pending">{{ stats.labs.pending }}</span>
           </a>
         </li>
+        <li class="nav-item">
+          <a class="nav-link" style="cursor: pointer;" [class.active]="activeView === 'subscriptions'" (click)="setView('subscriptions')">
+            Subscriptions
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" style="cursor: pointer;" [class.active]="activeView === 'plan-requests'" (click)="setView('plan-requests')">
+            Plan Requests
+            <span class="badge bg-warning text-dark ms-1" *ngIf="pendingPlanChangeCount">{{ pendingPlanChangeCount }}</span>
+          </a>
+        </li>
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" id="saNavGroupOperations" role="button" data-bs-toggle="dropdown" aria-expanded="false"
              [class.active]="activeView === 'orders' || activeView === 'payments'">
@@ -134,6 +145,66 @@
     </div>
   </div>
 </nav>
+
+<!-- Reactivate Subscription Modal -->
+<div class="modal fade" id="reactivateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-arrow-clockwise me-2"></i>Reactivate Subscription</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">
+          Reactivate <strong>{{ reactivateLab_?.name }}</strong> and renew its subscription for another billing cycle.
+        </p>
+        <label class="form-label">Plan</label>
+        <select class="form-select" [(ngModel)]="reactivatePlan">
+          <option *ngFor="let p of availablePlans" [value]="p.key">{{ p.label }}</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-success" [disabled]="reactivateSaving" (click)="confirmReactivate()">
+          <span class="spinner-border spinner-border-sm me-1" *ngIf="reactivateSaving"></span>
+          Reactivate
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Plan Change Request Modal -->
+<div class="modal fade" id="reviewPlanRequestModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i>Review Plan Change Request</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">
+          <strong>{{ reviewingRequest?.lab_name }}</strong> requested to change plan from
+          <span class="text-capitalize">{{ reviewingRequest?.current_plan }}</span> to
+          <strong class="text-capitalize">{{ reviewingRequest?.requested_plan }}</strong>.
+        </p>
+        <label class="form-label">Note (optional)</label>
+        <textarea class="form-control" rows="3" [(ngModel)]="reviewNote" placeholder="Add a note for the tenant..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-danger" [disabled]="reviewSaving" (click)="confirmReview('reject')">
+          <span class="spinner-border spinner-border-sm me-1" *ngIf="reviewSaving"></span>
+          Reject
+        </button>
+        <button type="button" class="btn btn-success" [disabled]="reviewSaving" (click)="confirmReview('approve')">
+          <span class="spinner-border spinner-border-sm me-1" *ngIf="reviewSaving"></span>
+          Approve
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Change Password Modal -->
 <div class="modal fade" id="saChangePasswordModal" tabindex="-1" aria-hidden="true">
@@ -376,6 +447,149 @@
           <span class="text-muted">Page {{ labsPage }} of {{ labsTotalPages }}</span>
           <button class="btn btn-outline-secondary" (click)="changeLabsPage(labsPage + 1)" [disabled]="labsPage === labsTotalPages">Next</button>
         </div>
+    </div>
+  </div>
+
+  <!-- ===================== SUBSCRIPTIONS ===================== -->
+  <div *ngIf="activeView === 'subscriptions'">
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h2 class="mb-0">Subscriptions</h2>
+        <p class="text-muted mb-0">Track plan usage per tenant and reactivate expired accounts</p>
+      </div>
+    </div>
+
+    <div class="table-panel">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-compact">
+          <thead>
+            <tr>
+              <th>Lab</th><th>Plan</th><th>Billing Cycle</th>
+              <th style="min-width:190px;">Users</th>
+              <th style="min-width:190px;">Orders this month</th>
+              <th>Days Left</th><th>Status</th><th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="labsLoading"><td colspan="8" class="text-center py-4">Loading...</td></tr>
+            <tr *ngIf="!labsLoading && labs.length === 0"><td colspan="8" class="text-center py-4 text-muted">No labs found.</td></tr>
+            <tr *ngFor="let lab of labs">
+              <td class="fw-semibold">{{ lab.name }}</td>
+              <td class="text-capitalize">{{ lab.plan }}</td>
+              <td class="small text-nowrap">
+                <span *ngIf="lab.subscription_start">{{ lab.subscription_start | date:'mediumDate' }}</span>
+                <span *ngIf="!lab.subscription_start">-</span>
+                &rarr;
+                <span *ngIf="lab.subscription_end">{{ lab.subscription_end | date:'mediumDate' }}</span>
+                <span *ngIf="!lab.subscription_end">No expiry</span>
+              </td>
+              <td>
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>{{ lab.user_count }} / {{ lab.max_users ?? '∞' }} used</span>
+                  <span class="text-muted" *ngIf="lab.max_users">{{ lab.max_users - lab.user_count }} left</span>
+                </div>
+                <div class="progress" style="height: 6px;" *ngIf="lab.max_users">
+                  <div class="progress-bar" [class.bg-danger]="lab.user_count >= lab.max_users"
+                       [class.bg-warning]="lab.user_count < lab.max_users && (lab.user_count / lab.max_users) >= 0.8"
+                       [style.width.%]="(lab.user_count / lab.max_users) * 100"></div>
+                </div>
+                <div class="small text-muted" *ngIf="!lab.max_users">Unlimited</div>
+              </td>
+              <td>
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>{{ lab.orders_this_month }} / {{ lab.max_orders_per_month ?? '∞' }} used</span>
+                  <span class="text-muted" *ngIf="lab.max_orders_per_month">{{ lab.max_orders_per_month - lab.orders_this_month }} left</span>
+                </div>
+                <div class="progress" style="height: 6px;" *ngIf="lab.max_orders_per_month">
+                  <div class="progress-bar" [class.bg-danger]="lab.orders_this_month >= lab.max_orders_per_month"
+                       [class.bg-warning]="lab.orders_this_month < lab.max_orders_per_month && (lab.orders_this_month / lab.max_orders_per_month) >= 0.8"
+                       [style.width.%]="(lab.orders_this_month / lab.max_orders_per_month) * 100"></div>
+                </div>
+                <div class="small text-muted" *ngIf="!lab.max_orders_per_month">Unlimited</div>
+              </td>
+              <td>
+                <span *ngIf="lab.days_left === null">No expiry</span>
+                <span *ngIf="lab.days_left !== null" [class.text-danger]="lab.days_left < 0" [class.text-warning]="lab.days_left >= 0 && lab.days_left <= 7">
+                  {{ lab.days_left >= 0 ? lab.days_left + ' day(s)' : 'Expired' }}
+                </span>
+              </td>
+              <td>
+                <span class="badge"
+                      [class.bg-success]="lab.account_status === 'active'"
+                      [class.bg-danger]="lab.account_status === 'expired'"
+                      [class.bg-secondary]="lab.account_status === 'suspended'">{{ lab.account_status }}</span>
+              </td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-success me-1" title="Reactivate / Renew" (click)="openReactivateModal(lab)">
+                  <i class="bi bi-arrow-clockwise"></i> Reactivate
+                </button>
+                <button *ngIf="lab.account_status !== 'suspended'" class="btn btn-sm btn-outline-secondary" title="Suspend" (click)="suspendLab(lab)">
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PLAN CHANGE REQUESTS ===================== -->
+  <div *ngIf="activeView === 'plan-requests'">
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h2 class="mb-0">Plan Change Requests</h2>
+        <p class="text-muted mb-0">Review tenant requests to upgrade or downgrade their plan</p>
+      </div>
+      <div class="page-toolbar">
+        <select class="form-select form-select-sm toolbar-select" [(ngModel)]="planChangeStatusFilter" (change)="filterPlanChangeRequests()">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="revoked">Revoked</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-panel">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-compact">
+          <thead>
+            <tr>
+              <th>Lab</th><th>Requested By</th><th>Current Plan</th><th>Requested Plan</th>
+              <th>Requested On</th><th>Status</th><th>Note</th><th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="planChangeRequestsLoading"><td colspan="8" class="text-center py-4">Loading...</td></tr>
+            <tr *ngIf="!planChangeRequestsLoading && planChangeRequests.length === 0">
+              <td colspan="8" class="text-center py-4 text-muted">No plan change requests found.</td>
+            </tr>
+            <tr *ngFor="let r of planChangeRequests">
+              <td class="fw-semibold">{{ r.lab_name }}</td>
+              <td>{{ r.requested_by_username }}</td>
+              <td class="text-capitalize">{{ r.current_plan }}</td>
+              <td class="text-capitalize fw-semibold">{{ r.requested_plan }}</td>
+              <td>{{ r.created_at | date:'medium' }}</td>
+              <td>
+                <span class="badge"
+                      [class.bg-warning]="r.status === 'pending'"
+                      [class.text-dark]="r.status === 'pending'"
+                      [class.bg-success]="r.status === 'approved'"
+                      [class.bg-danger]="r.status === 'rejected'"
+                      [class.bg-secondary]="r.status === 'revoked'">{{ r.status }}</span>
+              </td>
+              <td>{{ r.note || '-' }}</td>
+              <td class="text-end">
+                <button *ngIf="r.status === 'pending'" class="btn btn-sm btn-primary" (click)="openReviewModal(r)">
+                  Review
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 

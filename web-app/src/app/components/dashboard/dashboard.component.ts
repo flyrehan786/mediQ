@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 
 @Component({
@@ -160,10 +161,124 @@ export class DashboardComponent implements OnInit {
     }
   };
 
-  constructor(private apiService: ApiService, private authService: AuthService) { }
+  constructor(private apiService: ApiService, private authService: AuthService, private toast: ToastService) { }
+
+  subscription: any = null;
+  planChangeRequests: any[] = [];
+  availablePlans = [
+    { key: 'starter', label: 'Starter' },
+    { key: 'professional', label: 'Professional' },
+    { key: 'enterprise', label: 'Enterprise' }
+  ];
+  requestPlan = '';
+  requestingPlanChange = false;
+
+  // Mirrors the feature list shown on the public pricing section (website.component.html)
+  planFeatures: { [key: string]: string[] } = {
+    starter: ['Up to 100 orders / month', 'Patient & doctor records', 'Basic dashboard', '1 user account'],
+    professional: ['Unlimited orders', 'Billing & payments', 'Advanced reports & export', 'Up to 15 user accounts', 'Priority support'],
+    enterprise: ['Everything in Professional', 'Unlimited users', 'Dedicated account manager', 'Custom integrations']
+  };
+
+  get currentPlanFeatures(): string[] {
+    return this.planFeatures[this.subscription?.plan] || [];
+  }
+
+  get nextPlan() {
+    const order = ['starter', 'professional', 'enterprise'];
+    const idx = order.indexOf(this.subscription?.plan);
+    if (idx === -1 || idx === order.length - 1) return null;
+    const nextKey = order[idx + 1];
+    return this.availablePlans.find(p => p.key === nextKey) || null;
+  }
 
   ngOnInit() {
     this.loadDashboardData();
+    this.loadSubscriptionStatus();
+    this.loadPlanChangeRequests();
+  }
+
+  get isAdmin(): boolean {
+    return this.authService.getRole() === 'admin';
+  }
+
+  get pendingPlanChangeRequest() {
+    return this.planChangeRequests.find(r => r.status === 'pending');
+  }
+
+  get cycleTotalDays(): number | null {
+    if (!this.subscription?.subscriptionStart || !this.subscription?.subscriptionEnd) return null;
+    const start = new Date(this.subscription.subscriptionStart).getTime();
+    const end = new Date(this.subscription.subscriptionEnd).getTime();
+    return Math.max(Math.round((end - start) / (1000 * 60 * 60 * 24)), 1);
+  }
+
+  get cycleDaysUsed(): number | null {
+    const total = this.cycleTotalDays;
+    if (total === null || this.subscription?.daysLeft === null || this.subscription?.daysLeft === undefined) return null;
+    return Math.min(Math.max(total - this.subscription.daysLeft, 0), total);
+  }
+
+  get cyclePercent(): number {
+    const total = this.cycleTotalDays;
+    const used = this.cycleDaysUsed;
+    if (!total || used === null) return 0;
+    return Math.min(Math.round((used / total) * 100), 100);
+  }
+
+  loadSubscriptionStatus() {
+    this.apiService.getSubscriptionStatus().subscribe({
+      next: (res) => this.subscription = res,
+      error: () => { /* non-critical widget, ignore errors */ }
+    });
+  }
+
+  loadPlanChangeRequests() {
+    this.apiService.getMyPlanChangeRequests().subscribe({
+      next: (res) => this.planChangeRequests = res.data || [],
+      error: () => { /* non-critical widget, ignore errors */ }
+    });
+  }
+
+  quickRequestUpgrade(planKey: string) {
+    this.requestPlan = planKey;
+    this.submitPlanChangeRequest();
+  }
+
+  submitPlanChangeRequest() {
+    if (!this.requestPlan || this.requestingPlanChange) return;
+    this.requestingPlanChange = true;
+    this.apiService.requestPlanChange(this.requestPlan).subscribe({
+      next: () => {
+        this.requestingPlanChange = false;
+        this.requestPlan = '';
+        this.toast.success('Plan change request submitted for review.');
+        this.loadPlanChangeRequests();
+      },
+      error: (err) => {
+        this.requestingPlanChange = false;
+        this.toast.error(err.error?.error || 'Failed to submit plan change request');
+      }
+    });
+  }
+
+  revokingPlanChangeRequest = false;
+
+  revokePlanChangeRequest() {
+    const pending = this.pendingPlanChangeRequest;
+    if (!pending || this.revokingPlanChangeRequest) return;
+    this.revokingPlanChangeRequest = true;
+    this.apiService.revokePlanChangeRequest(pending.id).subscribe({
+      next: () => {
+        this.revokingPlanChangeRequest = false;
+        this.toast.success('Plan change request revoked.');
+        this.loadPlanChangeRequests();
+      },
+      error: (err) => {
+        this.revokingPlanChangeRequest = false;
+        this.toast.error(err.error?.error || 'Failed to revoke plan change request');
+      }
+    });
   }
 
   loadDashboardData() {

@@ -191,7 +191,7 @@
             <li><i class="bi bi-check2"></i> Basic dashboard</li>
             <li><i class="bi bi-check2"></i> 1 user account</li>
           </ul>
-          <a class="btn btn-ghost btn-block" routerLink="/register-lab">Get Started</a>
+          <a class="btn btn-ghost btn-block" routerLink="/register-lab" [queryParams]="{ plan: 'starter' }">Get Started</a>
         </div>
 
         <div class="price-card featured reveal">
@@ -206,7 +206,7 @@
             <li><i class="bi bi-check2"></i> Up to 15 user accounts</li>
             <li><i class="bi bi-check2"></i> Priority support</li>
           </ul>
-          <a class="btn btn-primary btn-block" routerLink="/register-lab">Start Free Trial</a>
+          <a class="btn btn-primary btn-block" routerLink="/register-lab" [queryParams]="{ plan: 'professional' }">Start Free Trial</a>
         </div>
 
         <div class="price-card reveal">
@@ -219,7 +219,7 @@
             <li><i class="bi bi-check2"></i> Dedicated account manager</li>
             <li><i class="bi bi-check2"></i> Custom integrations</li>
           </ul>
-          <a class="btn btn-ghost btn-block" href="#contact">Contact Sales</a>
+          <a class="btn btn-ghost btn-block" routerLink="/register-lab" [queryParams]="{ plan: 'enterprise' }">Contact Sales</a>
         </div>
       </div>
     </div>

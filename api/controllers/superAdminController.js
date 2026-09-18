@@ -133,11 +133,14 @@ exports.getAllLabs = async (req, res) => {
     const dataQuery = `
       SELECT
         l.id, l.name, l.email, l.phone, l.address, l.registration_number, l.status, l.created_at,
+        l.plan, l.max_users, l.max_orders_per_month, l.subscription_start, l.subscription_end, l.account_status,
         (SELECT COUNT(*) FROM users u WHERE u.lab_id = l.id) AS user_count,
         (SELECT COUNT(*) FROM patients p WHERE p.lab_id = l.id) AS patient_count,
         (SELECT COUNT(*) FROM doctors d WHERE d.lab_id = l.id) AS doctor_count,
         (SELECT COUNT(*) FROM tests t WHERE t.lab_id = l.id) AS test_count,
-        (SELECT COUNT(*) FROM patient_test_orders o WHERE o.lab_id = l.id) AS order_count
+        (SELECT COUNT(*) FROM patient_test_orders o WHERE o.lab_id = l.id) AS order_count,
+        (SELECT COUNT(*) FROM patient_test_orders o WHERE o.lab_id = l.id
+           AND o.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01') ) AS orders_this_month
       FROM labs l
       ${whereClause}
       ORDER BY l.id DESC
@@ -145,8 +148,25 @@ exports.getAllLabs = async (req, res) => {
     `;
     const [labs] = await db.query(dataQuery, [...params, parseInt(limit), parseInt(offset)]);
 
+    // Lazily flip any active-but-past-due labs to 'expired' so the list reflects reality.
+    const today = new Date(new Date().toDateString());
+    const expiredIds = labs
+      .filter(l => l.account_status === 'active' && l.subscription_end && new Date(l.subscription_end) < today)
+      .map(l => l.id);
+    if (expiredIds.length) {
+      await db.query(`UPDATE labs SET account_status = 'expired' WHERE id IN (?)`, [expiredIds]);
+      labs.forEach(l => { if (expiredIds.includes(l.id)) l.account_status = 'expired'; });
+    }
+
+    const withDaysLeft = labs.map(l => ({
+      ...l,
+      days_left: l.subscription_end
+        ? Math.ceil((new Date(new Date(l.subscription_end).toDateString()) - today) / (24 * 60 * 60 * 1000))
+        : null
+    }));
+
     res.json({
-      data: labs,
+      data: withDaysLeft,
       total: countResult[0].total,
       page: parseInt(page),
       limit: parseInt(limit)
@@ -157,11 +177,14 @@ exports.getAllLabs = async (req, res) => {
   }
 };
 
+
 exports.getLabById = async (req, res) => {
   try {
     const { id } = req.params;
     const [labs] = await db.query(
-      `SELECT id, name, email, phone, address, registration_number, status FROM labs WHERE id = ?`,
+      `SELECT id, name, email, phone, address, registration_number, status,
+              plan, max_users, max_orders_per_month, subscription_start, subscription_end, account_status
+       FROM labs WHERE id = ?`,
       [id]
     );
     if (labs.length === 0) {
@@ -180,6 +203,7 @@ exports.getLabById = async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch lab' });
   }
 };
+
 
 // Approve / reject / re-activate a lab registration.
 exports.updateLabStatus = async (req, res) => {

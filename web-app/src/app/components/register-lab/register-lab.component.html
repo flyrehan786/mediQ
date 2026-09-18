@@ -52,6 +52,21 @@
             
             <hr class="my-4" style="background-color: rgba(255,255,255,0.3);">
 
+            <div class="mb-4">
+              <label class="form-label d-block">Choose a Plan</label>
+              <div class="plan-picker">
+                <div class="plan-option" *ngFor="let p of plans"
+                     [class.selected]="registerForm.get('plan')?.value === p.key"
+                     (click)="selectPlan(p.key)">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <strong>{{ p.label }}</strong>
+                    <span class="plan-price">{{ p.price }}</span>
+                  </div>
+                  <small class="plan-desc">{{ p.desc }}</small>
+                </div>
+              </div>
+            </div>
+
             <div class="row">
               <div class="col-md-6 mb-3">
                 <label for="username" class="form-label">Admin Username</label>

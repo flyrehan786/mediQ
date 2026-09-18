@@ -1,5 +1,32 @@
 /* Dashboard specific styles */
 
+/* Plan usage card - resource boxes (Rooms/Staff-style layout) */
+.plan-usage-card .resource-usage-box {
+  border: 1px solid var(--bs-border-color, #e5e7eb);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  min-width: 220px;
+  flex: 0 0 auto;
+}
+
+.plan-usage-card .plan-features-list {
+  list-style: none;
+  padding-left: 0;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.plan-usage-card .plan-features-list li {
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+}
+
+.plan-usage-card .upgrade-box {
+  min-width: 240px;
+  background: rgba(13, 110, 253, 0.04);
+  border-color: rgba(13, 110, 253, 0.25);
+}
+
 /* Compact Recent Orders filter toolbar */
 .orders-toolbar .search-input {
   width: 280px;

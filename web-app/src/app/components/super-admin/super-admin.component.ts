@@ -14,7 +14,7 @@ declare var bootstrap: any;
 })
 export class SuperAdminComponent implements OnInit {
   currentUser: any;
-  activeView: 'dashboard' | 'labs' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders' | 'payments' = 'dashboard';
+  activeView: 'dashboard' | 'labs' | 'subscriptions' | 'plan-requests' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders' | 'payments' = 'dashboard';
   sidebarCollapsed = false;
 
   stats: any = { labs: {}, users: {}, totals: {}, topLabs: [] };
@@ -41,6 +41,25 @@ export class SuperAdminComponent implements OnInit {
 
   // Lab options for dropdowns (approved labs)
   labOptions: any[] = [];
+
+  // Subscriptions (reactivate modal)
+  availablePlans = [
+    { key: 'starter', label: 'Starter' },
+    { key: 'professional', label: 'Professional' },
+    { key: 'enterprise', label: 'Enterprise' }
+  ];
+  reactivateLab_: any = null;
+  reactivatePlan = 'starter';
+  reactivateSaving = false;
+
+  // Plan change requests
+  planChangeRequests: any[] = [];
+  planChangeRequestsLoading = false;
+  planChangeStatusFilter = 'pending';
+  pendingPlanChangeCount = 0;
+  reviewingRequest: any = null;
+  reviewNote = '';
+  reviewSaving = false;
 
   // Contact messages
   messages: any[] = [];
@@ -337,6 +356,7 @@ export class SuperAdminComponent implements OnInit {
     this.loadStats();
     this.loadLabOptions();
     this.loadMessages();
+    this.loadPlanChangeRequestsBadge();
 
     this.passwordForm = this.fb.group({
       currentPassword: ['', Validators.required],
@@ -426,10 +446,16 @@ export class SuperAdminComponent implements OnInit {
     };
   }
 
-  setView(view: 'dashboard' | 'labs' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders' | 'payments') {
+  setView(view: 'dashboard' | 'labs' | 'subscriptions' | 'plan-requests' | 'users' | 'messages' | 'patients' | 'doctors' | 'tests' | 'orders' | 'payments') {
     this.activeView = view;
     if (view === 'labs' && this.labs.length === 0) {
       this.loadLabs();
+    }
+    if (view === 'subscriptions' && this.labs.length === 0) {
+      this.loadLabs();
+    }
+    if (view === 'plan-requests') {
+      this.loadPlanChangeRequests();
     }
     if (view === 'users' && this.users.length === 0) {
       this.loadUsers();
@@ -648,6 +674,96 @@ export class SuperAdminComponent implements OnInit {
     if (page < 1 || page > this.labsTotalPages) return;
     this.labsPage = page;
     this.loadLabs();
+  }
+
+  // ----- Subscriptions -----
+  openReactivateModal(lab: any) {
+    this.reactivateLab_ = lab;
+    this.reactivatePlan = lab.plan || 'starter';
+    const modalEl = document.getElementById('reactivateModal');
+    if (modalEl) new bootstrap.Modal(modalEl).show();
+  }
+
+  confirmReactivate() {
+    if (!this.reactivateLab_ || this.reactivateSaving) return;
+    this.reactivateSaving = true;
+    this.api.reactivateLab(this.reactivateLab_.id, { plan: this.reactivatePlan }).subscribe({
+      next: () => {
+        this.reactivateSaving = false;
+        this.notify(`Subscription reactivated for "${this.reactivateLab_.name}".`, 'success');
+        const modalEl = document.getElementById('reactivateModal');
+        if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+        this.loadLabs();
+      },
+      error: (err) => {
+        this.reactivateSaving = false;
+        this.notify(err.error?.error || 'Failed to reactivate subscription', 'danger');
+      }
+    });
+  }
+
+  suspendLab(lab: any) {
+    if (!confirm(`Suspend "${lab.name}"? The tenant will be locked out until reactivated.`)) return;
+    this.api.suspendLab(lab.id).subscribe({
+      next: () => {
+        this.notify(`Lab "${lab.name}" suspended.`, 'success');
+        this.loadLabs();
+      },
+      error: (err) => this.notify(err.error?.error || 'Failed to suspend lab', 'danger')
+    });
+  }
+
+  // ----- Plan change requests -----
+  loadPlanChangeRequestsBadge() {
+    this.api.getAdminPlanChangeRequests('pending').subscribe({
+      next: (res) => this.pendingPlanChangeCount = (res.data || []).length,
+      error: () => { }
+    });
+  }
+
+  loadPlanChangeRequests() {
+    this.planChangeRequestsLoading = true;
+    this.api.getAdminPlanChangeRequests(this.planChangeStatusFilter).subscribe({
+      next: (res) => {
+        this.planChangeRequests = res.data || [];
+        this.planChangeRequestsLoading = false;
+      },
+      error: () => {
+        this.planChangeRequestsLoading = false;
+        this.notify('Failed to load plan change requests', 'danger');
+      }
+    });
+  }
+
+  filterPlanChangeRequests() {
+    this.loadPlanChangeRequests();
+  }
+
+  openReviewModal(request: any) {
+    this.reviewingRequest = request;
+    this.reviewNote = '';
+    const modalEl = document.getElementById('reviewPlanRequestModal');
+    if (modalEl) new bootstrap.Modal(modalEl).show();
+  }
+
+  confirmReview(action: 'approve' | 'reject') {
+    if (!this.reviewingRequest || this.reviewSaving) return;
+    this.reviewSaving = true;
+    this.api.reviewPlanChangeRequest(this.reviewingRequest.id, action, this.reviewNote).subscribe({
+      next: () => {
+        this.reviewSaving = false;
+        this.notify(`Request ${action === 'approve' ? 'approved' : 'rejected'}.`, 'success');
+        const modalEl = document.getElementById('reviewPlanRequestModal');
+        if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+        this.loadPlanChangeRequests();
+        this.loadPlanChangeRequestsBadge();
+        this.loadLabs();
+      },
+      error: (err) => {
+        this.reviewSaving = false;
+        this.notify(err.error?.error || 'Failed to review request', 'danger');
+      }
+    });
   }
 
   // ----- Users -----

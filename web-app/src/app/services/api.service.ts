@@ -14,6 +14,23 @@ export class ApiService {
     return this.http.post(`${environment.apiUrl}/ai/ask`, { question });
   }
 
+  // Subscription (tenant)
+  getSubscriptionStatus(): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/subscription/status`);
+  }
+
+  requestPlanChange(plan: string): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/subscription/plan-change-request`, { plan });
+  }
+
+  getMyPlanChangeRequests(): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/subscription/plan-change-requests`);
+  }
+
+  revokePlanChangeRequest(id: number): Observable<any> {
+    return this.http.patch(`${environment.apiUrl}/subscription/plan-change-requests/${id}/revoke`, {});
+  }
+
   // Dashboard
   // Labs
   getAllLabs(): Observable<any> {
@@ -314,6 +331,24 @@ export class ApiService {
 
   deleteAdminLab(id: number): Observable<any> {
     return this.http.delete(`${environment.apiUrl}/admin/labs/${id}`);
+  }
+
+  reactivateLab(id: number, data: { plan?: string }): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/admin/labs/${id}/reactivate`, data);
+  }
+
+  suspendLab(id: number): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/admin/labs/${id}/suspend`, {});
+  }
+
+  getAdminPlanChangeRequests(status?: string): Observable<any> {
+    let httpParams = new HttpParams();
+    if (status) httpParams = httpParams.set('status', status);
+    return this.http.get(`${environment.apiUrl}/admin/plan-change-requests`, { params: httpParams });
+  }
+
+  reviewPlanChangeRequest(id: number, action: 'approve' | 'reject', note?: string): Observable<any> {
+    return this.http.patch(`${environment.apiUrl}/admin/plan-change-requests/${id}/review`, { action, note });
   }
 
   getAdminUsers(params?: any): Observable<any> {
