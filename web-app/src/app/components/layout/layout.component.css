@@ -4,7 +4,12 @@
 .navbar {
   padding-top: 0.4rem;
   padding-bottom: 0.4rem;
-  min-height: 52px;
+  min-height: 48px;
+}
+
+.navbar > .container-fluid {
+  padding-left: 2rem;
+  padding-right: 2rem;
 }
 
 /* ── Ask AI navbar button ───────────────────────────────────── */
@@ -43,7 +48,7 @@
 /* Main container */
 .main-container {
   padding: 2rem;
-  min-height: calc(100vh - 52px);
+  min-height: calc(100vh - 48px);
 }
 
 /* Navbar active link styling */
