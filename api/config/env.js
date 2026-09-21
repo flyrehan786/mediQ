@@ -28,7 +28,7 @@ module.exports = {
   },
 
   gemini: {
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: process.env.GEMINI_API_KEY || 'AQ.Ab8RN6LaAQWDNj8NpkBr5TfZs2S1gyfWckf3vBXYMuCGCLDKUQ'
   },
 
   smtp: {
